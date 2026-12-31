@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full Tilt Financial · My path</title>
+<meta name="theme-color" content="#0d1411">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Full Tilt">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/img/icon-32.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="rail"><span id="rail"></span></div>
+<div class="wrap">
+  <header class="top"><img class="logo" src="assets/img/ft-logo.png" alt="Full Tilt Financial"><span class="meta" id="pct"></span></header>
+  <div id="app"><p class="loading">Loading your path</p></div>
+  <footer class="foot">
+    <a class="powered" href="tel:+18015577501" style="text-decoration:none">Questions? Call Parker</a>
+    <span class="powered"><img src="assets/img/everlife-sage.png" alt="">Powered by EverLife</span>
+  </footer>
+</div>
+<script src="assets/content.js"></script>
+<script src="assets/common.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+let token = params.get("k");
+try { if (token) localStorage.setItem("ft_token", token); else token = localStorage.getItem("ft_token"); } catch (e) {}
+let rec = null;
+const open = new Set();
+
+if (!token) location.replace("./");
+else load();
+
+async function load() {
+  const r = await api("ob_get", { token });
+  if (!r.ok) {
+    $("#app").innerHTML = '<section class="hero"><p class="eyebrow">Link</p><h2>' + esc(r.error || "We couldn't load your path.") +
+      '</h2><p class="lede">Use the sign-up page to find your link again.</p><p style="margin-top:28px"><a class="btn ghost" href="./">Find my link</a></p></section>';
+    return;
+  }
+  rec = r.recruit;
+  render();
+}
+
+function deadline() { return addDays(rec.created, HUB_RULES.examWithin); }
+
+function render() {
+  const p = progress(rec);
+  $("#rail").style.width = Math.round(p * 100) + "%";
+  $("#pct").textContent = Math.round(p * 100) + "% complete";
+  const n = nextStep(rec);
+  let h = "";
+  if (n) {
+    h += '<section class="hero" style="padding-bottom:28px"><p class="eyebrow">Next up</p><h1>' + esc(rec.first) + ", here's your next move.</h1></section>";
+    h += '<section class="next"><p class="stage">' + esc(n.stage.label) + '</p><h2>' + esc(n.step.title) + '</h2>' +
+      (n.step.body ? '<p>' + esc(n.step.body) + '</p>' : '<p></p>') + '<div class="actions">' + nextActions(n) + '</div></section>';
+  } else {
+    h += '<section class="hero"><p class="eyebrow">Done</p><h1>You made it, ' + esc(rec.first) + '.</h1><p class="lede">Every step is checked off. Now go rip.</p></section>';
+  }
+  if (rec.exam_date && !rec.steps.exam_passed) {
+    const dleft = Math.ceil((new Date(rec.exam_date + "T12:00:00") - Date.now()) / 86400000);
+    h += '<div class="countdown"><span class="muted">Exam ' + esc(fmtDate(rec.exam_date)) + '</span><span><b>' +
+      (dleft > 0 ? dleft : 0) + '</b> <span class="muted">' + (dleft === 1 ? "day" : "days") + ' to go</span></span></div>';
+  }
+  let num = 0;
+  ["Licensing", "Getting appointed", "Producing"].forEach((ph) => {
+    h += '<div class="phase"><p class="eyebrow">' + ph + '</p>';
+    STAGES.filter((s) => s.phase === ph).forEach((st) => { num++; h += stageRow(st, num); });
+    h += "</div>";
+  });
+  h += '<div class="phase"><p class="eyebrow">Alongside</p>' + stageRow(GULAG, "FT", true) + "</div>";
+  $("#app").innerHTML = h;
+  wire();
+}
+
+function nextActions(n) {
+  const s = n.step;
+  let a = "";
+  if (s.link) a += '<a class="btn" href="' + esc(s.link.href) + '" target="_blank" rel="noopener">' + esc(s.link.label) + "</a>";
+  if (s.tool) a += '<button class="btn' + (s.link ? " ghost" : "") + '" data-jump="' + n.stage.key + '">Do this step</button>';
+  else a += '<button class="btn' + (s.link ? " ghost" : "") + '" data-done="' + s.key + '">Mark done</button>';
+  return a;
+}
+
+function stageRow(st, num, isTrack) {
+  const done = isTrack ? st.steps.every((s) => rec.steps[s.key]) : stageDone(st, rec);
+  const cur = !isTrack && currentStage(rec) && currentStage(rec).key === st.key;
+  const steps = isTrack ? st.steps : stepsFor(st, rec.path);
+  const doneCount = steps.filter((s) => rec.steps[s.key]).length;
+  let state = done ? "Done" : cur ? "Now" : doneCount ? doneCount + " of " + steps.length : "";
+  const cls = ["stage-row", done ? "done" : "", cur ? "now" : "", open.has(st.key) ? "open" : ""].join(" ");
+  let h = '<div class="' + cls + '" id="st-' + st.key + '"><button class="stage-head" data-toggle="' + st.key + '" aria-expanded="' + open.has(st.key) + '">' +
+    '<span class="num">' + (typeof num === "number" ? String(num).padStart(2, "0") : num) + '</span><span class="name">' + esc(st.label) + '</span><span class="state">' + state + "</span></button>";
+  h += '<div class="stage-body">' + (st.intro ? '<p class="intro">' + esc(st.intro) + "</p>" : "");
+  steps.forEach((s) => { h += stepRow(s); });
+  if (st.note) h += '<p class="note">' + esc(st.note) + "</p>";
+  return h + "</div></div>";
+}
+
+function stepRow(s) {
+  const d = rec.steps[s.key];
+  let h = '<div class="step' + (d ? " is-done" : "") + '"><button class="check" role="checkbox" aria-checked="' + !!d + '" aria-label="' + esc(s.title) + '" data-check="' + s.key + '"></button><div>' +
+    '<div class="t">' + esc(s.title) + (s.optional ? '<span class="opt">if required</span>' : "") + "</div>";
+  if (s.body) h += '<p class="b">' + esc(s.body) + "</p>";
+  if (d && d !== true) h += '<p class="when">Done ' + esc(fmtDate(d)) + "</p>";
+  if (s.copy) h += '<div class="copybox"><code>' + esc(s.copy) + '</code><button class="btn ghost sm" data-copy="' + esc(s.copy) + '">Copy</button></div>';
+  if (s.link && !s.tool) h += '<p style="margin:10px 0 0"><a class="linkish" href="' + esc(s.link.href) + '" target="_blank" rel="noopener">' + esc(s.link.label) + "</a></p>";
+  if (s.tool) h += '<div class="tool">' + tool(s) + "</div>";
+  return h + "</div></div>";
+}
+
+function tool(s) {
+  if (s.tool === "exam_date") {
+    const dl = deadline();
+    const late = rec.exam_date && new Date(rec.exam_date + "T12:00:00") > dl;
+    return '<label class="lbl" for="examDate">Exam date</label><input class="input" type="date" id="examDate" min="' + ymd(new Date()) + '" value="' + esc(rec.exam_date || "") + '">' +
+      '<p class="b" style="margin-top:8px">Book by ' + esc(fmtDate(dl.toISOString())) + ".</p>" +
+      (late ? '<p class="err">That date is past one week. Pick the earliest date your state allows.</p>' : "");
+  }
+  if (s.tool === "everlife_form") {
+    return EVERLIFE_FORM_URL
+      ? '<a class="btn sm" href="' + esc(EVERLIFE_FORM_URL) + '" target="_blank" rel="noopener">Open the EverLife form</a>'
+      : '<p class="b">Parker will send you this link. Check it off once you submit it.</p>';
+  }
+  if (s.tool === "ft_form") {
+    const e = rec.everlife || {};
+    const f = (k, l, ph) => '<div class="field"><label class="lbl" for="ft_' + k + '">' + l + '</label><input class="input" id="ft_' + k + '" value="' + esc(e[k] || "") + '" placeholder="' + (ph || "") + '"></div>';
+    return f("legal_name", "Legal name") + f("npn", "NPN") + f("address", "Mailing address") +
+      '<div class="row2">' + f("city", "City") + f("zip", "ZIP") + '</div><button class="btn sm" id="ftSave">Save details</button>';
+  }
+  if (s.tool === "path") {
+    return '<div class="seg" id="pathSeg"><button type="button" data-v="new" aria-pressed="' + (rec.path !== "experienced") + '">New to life insurance</button>' +
+      '<button type="button" data-v="experienced" aria-pressed="' + (rec.path === "experienced") + '">Sold it before</button></div>';
+  }
+  if (s.tool === "states") {
+    const picked = new Set((rec.everlife && rec.everlife.states) || []);
+    const opts = NONRES_STATES.filter((x) => x !== rec.state);
+    return '<div class="chips" id="stateChips">' + opts.map((x) => '<button type="button" class="chip" data-st="' + x + '" aria-pressed="' + picked.has(x) + '" title="' + esc(STATE_NAMES[x]) + '">' + x + "</button>").join("") +
+      '</div><p class="b" style="margin-top:10px"><span id="stCount">' + picked.size + "</span> of " + NONRES_COUNT + ' picked</p><button class="btn sm" id="stSave" style="margin-top:10px">Save states</button>';
+  }
+  return "";
+}
+
+async function setStep(key, done) {
+  const prev = rec.steps[key];
+  if (done) rec.steps[key] = rec.steps[key] || new Date().toISOString(); else delete rec.steps[key];
+  render();
+  const r = await api("ob_step", { token, step: key, done });
+  if (!r.ok) { if (prev) rec.steps[key] = prev; else delete rec.steps[key]; render(); toast(r.error || "Didn't save. Try again."); return false; }
+  rec.steps = r.steps; render(); return true;
+}
+
+async function setField(field, value, thenStep) {
+  const r = await api("ob_set", { token, field, value });
+  if (!r.ok) { toast(r.error || "Didn't save. Try again."); return false; }
+  rec = Object.assign(rec, r.recruit);
+  if (thenStep && !rec.steps[thenStep]) await setStep(thenStep, true); else render();
+  toast("Saved");
+  return true;
+}
+
+function wire() {
+  document.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.toggle; open.has(k) ? open.delete(k) : open.add(k); render();
+  });
+  document.querySelectorAll("[data-check]").forEach((b) => b.onclick = () => {
+    const k = b.dataset.check;
+    if (k === "exam_booked" && !rec.steps[k] && !rec.exam_date) { toast("Add your exam date first"); return; }
+    setStep(k, !rec.steps[k]);
+  });
+  document.querySelectorAll("[data-done]").forEach((b) => b.onclick = () => setStep(b.dataset.done, true));
+  document.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copyText(b.dataset.copy));
+  document.querySelectorAll("[data-jump]").forEach((b) => b.onclick = () => {
+    open.add(b.dataset.jump); render(); const el = document.getElementById("st-" + b.dataset.jump); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  const ed = $("#examDate");
+  if (ed) ed.onchange = () => { if (ed.value) setField("exam_date", ed.value, "exam_booked"); };
+  const fs = $("#ftSave");
+  if (fs) fs.onclick = () => {
+    const v = (k) => ($("#ft_" + k) || {}).value || "";
+    if (!v("legal_name") || !v("npn")) { toast("Legal name and NPN are required"); return; }
+    setField("everlife", { legal_name: v("legal_name"), npn: v("npn").replace(/\D/g, ""), address: v("address"), city: v("city"), zip: v("zip") }, "ft_form");
+  };
+  document.querySelectorAll("#pathSeg button").forEach((b) => b.onclick = () => setField("path", b.dataset.v, "path_chosen"));
+  const chips = document.querySelectorAll("#stateChips .chip");
+  chips.forEach((c) => c.onclick = () => {
+    const on = c.getAttribute("aria-pressed") === "true";
+    const count = document.querySelectorAll('#stateChips .chip[aria-pressed="true"]').length;
+    if (!on && count >= NONRES_COUNT) { toast("Pick " + NONRES_COUNT + " states"); return; }
+    c.setAttribute("aria-pressed", String(!on));
+    $("#stCount").textContent = document.querySelectorAll('#stateChips .chip[aria-pressed="true"]').length;
+  });
+  const ss = $("#stSave");
+  if (ss) ss.onclick = () => {
+    const picked = [...document.querySelectorAll('#stateChips .chip[aria-pressed="true"]')].map((c) => c.dataset.st);
+    setField("states", picked, picked.length === NONRES_COUNT ? "states_picked" : null);
+  };
+}
+</script>
+</body>
+</html>
