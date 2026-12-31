@@ -194,7 +194,7 @@ function renderApps() {
     const s = apState(a), stg = (AP_STAGES.find((x) => x[0] === (a.stage || "new")) || AP_STAGES[0])[1];
     return '<div class="r-row" data-app="' + a.id + '"><div><div class="r-name">' + esc(a.first + " " + a.last) + '</div><div class="r-sub">' + esc(a.state) + " · applied " + esc(ago(a.created)) + " · " + esc(a.source) + "</div>" +
       '<div class="' + (s[1] === 1 ? "r-reason" : "r-sub") + '" style="margin-top:6px">' + esc(s[0]) + "</div></div>" +
-      '<div class="r-stage r-sub">' + esc([AP_LABEL[a.role], AP_LABEL[a.years], AP_LABEL[a.license], AP_LABEL[a.commit]].join(" · ")) + "</div>" +
+      '<div class="r-stage r-sub">' + esc([AP_LABEL[a.role], AP_LABEL[a.years], AP_LABEL[a.commit]].join(" · ")) + "</div>" +
       '<div class="r-visit r-sub">' + esc(stg) + "</div>" +
       '<div class="r-actions"><a class="icon-btn" href="tel:+1' + esc(a.phone) + '" data-stop>Call</a><a class="icon-btn" href="sms:+1' + esc(a.phone) + '" data-stop>Text</a></div></div>';
   }).join("");
@@ -208,7 +208,7 @@ function openApp(id) {
   h += '<div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><a class="btn sm" href="tel:+1' + esc(a.phone) + '">Call</a><a class="btn ghost sm" href="sms:+1' + esc(a.phone) + '">Text</a><a class="btn ghost sm" href="mailto:' + esc(a.email) + '">Email</a></div>';
   h += '<dl class="kv"><dt>Phone</dt><dd>' + esc(a.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")) + "</dd><dt>Email</dt><dd>" + esc(a.email) + "</dd><dt>State</dt><dd>" + esc(a.state) +
     "</dd><dt>Does now</dt><dd>" + esc(AP_LABEL[a.role]) + "</dd><dt>Selling</dt><dd>" + esc(AP_LABEL[a.years]) + "</dd><dt>Why now</dt><dd>" + esc(AP_LABEL[a.why]) + (a.why_text ? ': "' + esc(a.why_text) + '"' : "") +
-    "</dd><dt>License</dt><dd>" + esc(AP_LABEL[a.license]) + "</dd><dt>Can start</dt><dd>" + esc(AP_LABEL[a.commit]) + "</dd><dt>Texting OK</dt><dd>" + (a.sms_ok ? "Yes" : "No, call instead") +
+    (a.license ? "</dd><dt>License</dt><dd>" + esc(AP_LABEL[a.license]) : "") + "</dd><dt>Can start</dt><dd>" + esc(AP_LABEL[a.commit]) + "</dd><dt>Texting OK</dt><dd>" + (a.sms_ok ? "Yes" : "No, call instead") +
     "</dd><dt>Source</dt><dd>" + esc(a.source) + "</dd><dt>Applied</dt><dd>" + esc(fmtDate(a.created, true)) + (a.applied_again ? " (applied " + (a.applied_again + 1) + "x)" : "") + "</dd></dl>";
   h += '<p class="plain" style="margin:24px 0 8px">Stage</p><div class="chips" id="apStage">' + AP_STAGES.map((s) => '<button type="button" class="chip" data-s="' + s[0] + '" aria-pressed="' + ((a.stage || "new") === s[0]) + '">' + s[1] + "</button>").join("") + "</div>";
   h += '<p class="small muted" style="margin-top:10px">When they say yes, send them the onboarding sign-up link.</p><button class="btn ghost sm" id="copyOn" style="margin-top:6px">Copy onboarding link</button>';
