@@ -469,3 +469,25 @@ body { background: #fff; color: var(--text); }
 .input:focus { border-color: #13392c; box-shadow: 0 0 0 3px rgba(19, 57, 44, 0.12); }
 .time[aria-pressed="true"] { color: #f1e9d6; }
 .foot { color: var(--faint); }
+
+/* ===== MIXED (Parker 2026-12-31: "not all white, just mix it in appropriately").
+   Racing-green bands for the hero, the pain lines, Meet Parker and the closing CTA; white everywhere else.
+   On green the brand rule flips: cream text, gold allowed as text and on the button. ===== */
+.dark {
+  --text: #f1e9d6; --muted: rgba(241, 233, 214, 0.78); --faint: rgba(241, 233, 214, 0.56);
+  --line: rgba(241, 233, 214, 0.14); --line-2: rgba(241, 233, 214, 0.24);
+  --gold: #c9b37e; --gold-grad: linear-gradient(180deg, #e3d6ad 0%, #bba56f 100%); --ink: #0f1f18;
+  color: var(--text);
+}
+.hero.dark { background: linear-gradient(180deg, #13392c 0%, #10301f 100%); }
+.dark .hero h1 .h1-main, .hero.dark h1 .h1-main { color: var(--text); }
+.hero.dark h1 .h1-sub { color: var(--muted); }
+.hero.dark h1 .h1-sub strong { color: var(--gold); }
+.dark .btn-gold { color: #0f1f18; }
+.dark .btn-gold:hover { background: linear-gradient(180deg, #ebdfba 0%, #c4ae78 100%); }
+.dark .stats b { background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.band.dark::before { background: #13392c; }
+.band.dark .plainlist p, .band.dark h2 { color: var(--text); }
+.band.dark .quote { color: var(--text); }
+/* keep the two green bands from touching the carrier strip without air */
+.band.dark { margin-top: 80px; }
