@@ -422,3 +422,50 @@ body { overflow-x: hidden; }
 .booked-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 /* savings sits on the same line as the caption (Parker 2026-12-31) */
 .stats .save { display: inline; margin: 0 0 0 6px; white-space: nowrap; }
+
+/* ===== WHITE THEME (Parker 2026-12-31: predominantly white, it converts better).
+   Brand rule on light grounds (deliverables/brand/final/README.md): text and buttons in racing green #13392C;
+   gold #C9B37E only as a non-text accent (gold text on light is too faint). ===== */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --line: rgba(19, 57, 44, 0.12);
+  --line-2: rgba(19, 57, 44, 0.22);
+  --text: #0f1f18;
+  --muted: #4b5a53;
+  --faint: #7b8781;
+  --gold: #13392c;                       /* every "accent" text/fill becomes racing green */
+  --gold-grad: linear-gradient(180deg, #13392c 0%, #13392c 100%);
+  --ink: #f1e9d6;                        /* text on green buttons = brand cream */
+  --brass: #c9b37e;                      /* the real gold, accents only */
+}
+body { background: #fff; color: var(--text); }
+.disclose { background: #f4f3ee; color: var(--muted); border-bottom: 1px solid var(--line); }
+.nav { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--line); }
+.brand .name { color: var(--text); }
+.hero { background: #ffffff; }
+.hero h1 .h1-main { color: #13392c; }
+.hero h1 .h1-sub { color: var(--muted); }
+.hero-eyebrow::before { background: var(--brass); opacity: 1; }
+.btn-gold { color: #f1e9d6; box-shadow: none; }
+.btn-gold:hover { background: #0f2e23; box-shadow: none; }
+.btn-line { color: var(--text); }
+.band::before { background: #f5f4ef; }
+.logos { background: #f5f4ef; border-color: var(--line); }
+.track img { filter: grayscale(1) brightness(0.35); opacity: 0.75; }
+.quote { border-left-color: var(--brass); }
+.headshot { border-color: var(--brass); }
+.sticky { background: rgba(255, 255, 255, 0.96); border-top: 1px solid var(--line); }
+.rail { background: rgba(19, 57, 44, 0.08); }
+.rail span { background: var(--brass); }
+.xclose { background: #fff; border: 1px solid var(--line-2); color: var(--text); }
+/* form selections: light green tint instead of gold tint */
+.opt, .day, .time, .meetpick button, .input, .check { background: #fff; }
+.opt[aria-pressed="true"], .day[aria-pressed="true"], .meetpick button[aria-pressed="true"] { border-color: #13392c; background: rgba(19, 57, 44, 0.06); }
+.opt[aria-pressed="true"] .tick { box-shadow: inset 0 0 0 4px #fff; }
+@media (hover: hover) { .opt:hover { border-color: rgba(19, 57, 44, 0.45); } }
+.input:focus { border-color: #13392c; box-shadow: 0 0 0 3px rgba(19, 57, 44, 0.12); }
+.time[aria-pressed="true"] { color: #f1e9d6; }
+.foot { color: var(--faint); }
