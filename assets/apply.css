@@ -390,3 +390,30 @@ textarea.input { resize: none; min-height: 96px; }
 /* one Apply button on phones: the bottom sticky; the nav button stays on desktop */
 @media (max-width: 859px) { .nav .btn-gold.sm { display: none; } }
 .opt { grid-template-columns: 1fr 22px; }
+
+/* ===== No boxes (Parker 2026-12-31: "too AI made with everything having a box around it") =====
+   Tone comes from full-width bands, structure from hairlines. Nothing sits in a rounded card. */
+.hero { background: linear-gradient(180deg, #13392c 0%, #0f2a21 62%, var(--bg, #07100c) 100%); padding: 56px 0 64px; }
+.hero-panel { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; overflow: visible; }
+.hero-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.hc-top { margin-bottom: 6px; }
+.stats { background: none; border: 0; border-radius: 0; gap: 0; overflow: visible; }
+.stats div { background: none; border-top: 1px solid var(--line); padding: 22px 0; }
+.stats .stat-earn { border-top: 0; padding-top: 4px; }
+.card, .fit .card, .fit .no, .fit.pain .card.no, .card.meet { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.fit { gap: 36px; }
+.fit h3 { margin: 0 0 6px; }
+.faq details { background: none; border: 0; border-radius: 0; border-top: 1px solid var(--line); margin: 0; }
+.faq details:last-child { border-bottom: 1px solid var(--line); }
+.faq summary { padding-left: 0; }
+.faq details p { padding-left: 0 !important; }
+.final { background: none; border: 0; border-radius: 0; padding: 0; }
+/* full-bleed tone bands for Meet Parker and the closing call to action */
+.band { position: relative; padding-bottom: 80px; margin-top: 80px; }
+.band::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: #0e1f18; z-index: -1; }
+.block.band { padding-top: 72px; }
+body { overflow-x: hidden; }
+@media (min-width: 860px) {
+  .stats { column-gap: 32px; }
+  .stats .stat-earn { padding-bottom: 18px; }
+}
