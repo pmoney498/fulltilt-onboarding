@@ -235,3 +235,9 @@ textarea.input { resize: none; min-height: 96px; }
 .stats b { font-size: clamp(28px, 8vw, 38px); }
 .stats div { padding: 20px 14px; }
 .block .sub { color: var(--muted); font-size: 18px; margin: -12px 0 26px; max-width: 46ch; }
+@media (max-width: 620px) {
+  .stats { grid-template-columns: 1fr; }
+  .stats div { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 14px; padding: 18px 20px; }
+  .stats b { font-size: 34px; white-space: nowrap; }
+  .stats span { margin-top: 0; }
+}
