@@ -219,3 +219,6 @@ textarea.input { resize: none; min-height: 96px; }
   .hc-list li { grid-template-columns: 64px 1fr 24px; font-size: 14px; }
   .hero-card { padding: 18px; }
 }
+.booked-card .t { color: var(--gold); margin: 4px 0 8px; }
+.booked-card .t small { font-size: 15px; color: var(--muted); font-weight: 600; }
+.nw { white-space: nowrap; }
