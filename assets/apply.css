@@ -270,3 +270,5 @@ textarea.input { resize: none; min-height: 96px; }
 
 /* savings callout on its own line, never wrapping (Parker 2026-12-31) */
 .stats .save { display: table; margin-top: 8px; white-space: nowrap; font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: 0.02em; color: var(--gold); background: rgba(212, 188, 132, 0.12); border: 1px solid rgba(212, 188, 132, 0.45); border-radius: 999px; padding: 4px 10px; }
+/* savings: no bubble, just gold text on its own line that reads with the caption (Parker 2026-12-31) */
+.stats .save { display: block; margin-top: 4px; padding: 0; background: none; border: 0; border-radius: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; color: var(--gold); }
