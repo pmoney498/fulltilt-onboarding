@@ -18,7 +18,7 @@
       ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""], ["never", "I haven't sold yet", "", "noneOnly"]] },
     { key: "rank", title: "Where did you rank on your last sales team?", opts: [
       ["top10", "Top 10%", ""], ["top_half", "Top half", ""], ["middle", "Middle of the pack", ""], ["not_tracked", "We didn't track it", ""], ["no_team", "I haven't been on a sales team", ""]] },
-    { key: "why", title: "What has you looking now?", opts: [
+    { key: "why", title: "Why now?", opts: [
       ["own", "I want something I own", ""], ["seasonal", "I'm done with seasonal work", ""],
       ["phones", "I want phones, not doors", ""], ["exploring", "Just exploring", ""]], text: "Anything you want me to know? (optional)" },
     { key: "license", skipIf: (a) => a.role === "agent", title: "Are you licensed to sell life insurance?", opts: [
@@ -73,8 +73,8 @@
         '</select></div><button class="btn block cont" id="go">Continue</button><p class="err" id="err"></p>';
     } else if (q.type === "contact") {
       const v = (k) => esc(st[k] || "");
-      h += '<div class="row2"><div class="field"><label class="lbl" for="first">First name</label><input class="input" id="first" autocomplete="given-name" value="' + v("first") + '"></div>' +
-        '<div class="field"><label class="lbl" for="last">Last name</label><input class="input" id="last" autocomplete="family-name" value="' + v("last") + '"></div></div>' +
+      h += '<div class="row2"><div class="field"><label class="lbl" for="first">First name</label><input class="input" id="first" autocomplete="given-name" placeholder="First" value="' + v("first") + '"></div>' +
+        '<div class="field"><label class="lbl" for="last">Last name</label><input class="input" id="last" autocomplete="family-name" placeholder="Last" value="' + v("last") + '"></div></div>' +
         '<div class="field"><label class="lbl" for="phone">Mobile</label><input class="input" id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(801) 555-0123" value="' + v("phone") + '"></div>' +
         '<div class="field"><label class="lbl" for="email">Email</label><input class="input" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="you@email.com" value="' + v("email") + '"></div>' +
         '<label class="checkrow"><button type="button" class="check" role="checkbox" id="adult" aria-checked="' + !!st.adult + '"></button><span>I\'m 18 or older.</span></label>' +
