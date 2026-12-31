@@ -314,3 +314,25 @@ textarea.input { resize: none; min-height: 96px; }
 .hero h1 { font-size: clamp(38px, 10vw, 76px); line-height: 0.96; }
 .hero h1 .accent-i { text-transform: none; font-size: 1.04em; line-height: 0.9; }
 @media (min-width: 860px) { .hero h1 { font-size: clamp(46px, 4.4vw, 62px); } }
+
+/* hero panel: layered tones + a faint rising line for the financial-freedom feel; looser type (Parker 2026-12-31) */
+.hero-panel { position: relative; overflow: hidden; border-radius: 22px; padding: 34px 24px 30px; border: 1px solid rgba(212, 188, 132, 0.22);
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(212, 188, 132, 0.16), transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, rgba(40, 110, 82, 0.35), transparent 60%),
+    linear-gradient(160deg, #10231b 0%, #0b1712 55%, #08110d 100%);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.hero-panel::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
+  background-image: linear-gradient(rgba(245, 239, 226, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(245, 239, 226, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px; -webkit-mask-image: linear-gradient(180deg, transparent, #000 40%, #000); mask-image: linear-gradient(180deg, transparent, #000 40%, #000); }
+.hp-chart { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 58%; pointer-events: none; }
+.hero-panel > *:not(.hp-chart) { position: relative; }
+.hero h1 { font-size: inherit; line-height: inherit; margin: 0 0 30px; }
+.hero h1 .h1-main { display: block; font: 900 clamp(42px, 11.5vw, 74px)/1.02 var(--sans); font-stretch: 88%; letter-spacing: 0; word-spacing: 0.06em; text-transform: uppercase; }
+.hero h1 .h1-sub { display: block; margin-top: 18px; font: 600 clamp(20px, 5.4vw, 26px)/1.4 var(--sans); letter-spacing: 0; text-transform: none; color: rgba(245, 239, 226, 0.82); max-width: 30ch; }
+.hero h1 .h1-sub em { font: italic 500 1.18em/1 var(--serif); color: var(--gold); }
+@media (min-width: 860px) {
+  .hero-panel { padding: 48px 44px 42px; }
+  .hero h1 .h1-main { font-size: clamp(52px, 5vw, 72px); }
+  .hero h1 .h1-sub { font-size: 24px; }
+}
