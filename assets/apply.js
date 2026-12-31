@@ -7,6 +7,8 @@
   try { st = JSON.parse(sessionStorage.getItem(KEY) || "{}"); } catch (e) {}
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 
+  const SELLS = (a) => ["d2d", "other_sales", "agent"].indexOf(a.role) >= 0;   // in sales right now
+  const val = (x) => typeof x === "function" ? x(st) : x;
   const QS = [
     { key: "role", title: "What do you do right now?", opts: [
       ["d2d", "Door-to-door sales", "Solar, pest, alarm, roofing, fiber"],
@@ -15,17 +17,26 @@
       ["job", "Another job", ""],
       ["school", "I'm in school", ""],
       ["none", "I'm not in sales right now", ""]] },
-    { key: "years", title: "How long have you been selling?", opts: [
-      ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""], ["never", "I haven't sold yet", "", "noneOnly"]] },
-    { key: "rank", title: "Where did you rank on your last sales team?", opts: [
-      ["top10", "Top 10%", ""], ["top_half", "Top half", ""], ["middle", "Middle of the pack", ""], ["not_tracked", "We didn't track it", ""], ["no_team", "I haven't been on a sales team", ""]] },
+    // Every question after Q1 follows the answer to Q1 (Parker 2026-12-31: a student must never be asked how long they've sold).
+    { key: "years", title: (a) => SELLS(a) ? "How long have you been selling?" : "Have you ever sold anything?",
+      hint: (a) => SELLS(a) ? "" : "A job, a side hustle, a fundraiser. Anything counts. Never sold is fine too.", opts: [
+      ["never", "Not yet", "", (a) => !SELLS(a)], ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""]] },
     { key: "why", title: "Why now?", opts: [
-      ["own", "I want something I own", ""], ["seasonal", "I'm done with seasonal work", ""],
-      ["phones", "I want phones, not doors", ""], ["exploring", "Just exploring", ""]], text: "Anything you want me to know? (optional)" },
+      ["own", "I want something I own", ""],
+      ["seasonal", "I'm done with seasonal work", "", (a) => a.role === "d2d"],
+      ["phones", "I want phones, not doors", "", (a) => a.role === "d2d"],
+      ["more", "I want more than my job pays", "", (a) => ["other_sales", "agent", "job"].indexOf(a.role) >= 0],
+      ["career", "I want a real career while I'm young", "", (a) => a.role === "school"],
+      ["fresh", "I'm ready for something new", "", (a) => a.role === "none"],
+      ["exploring", "Just exploring", ""]], text: "Anything you want me to know? (optional)" },
     { key: "license", skipIf: (a) => a.role === "agent", title: "Are you licensed to sell life insurance?", opts: [
       ["licensed", "Yes, I'm licensed", ""], ["willing", "Not yet, but I'm ready to get licensed", ""], ["unsure", "I'm not sure I want to get licensed", ""]] },
-    { key: "commit", title: "When could you start full time?", hint: "In season right now? That's fine. Plenty of people start when their season ends.", opts: [
-      ["now", "Now", ""], ["30d", "Within 30 days", ""], ["season", "When my season ends", ""], ["part", "I only want part time", ""]] },
+    { key: "commit", title: "When could you start full time?",
+      hint: (a) => a.role === "d2d" ? "In season right now? That's fine. Plenty of people start when their season ends." : a.role === "school" ? "Still in classes? That's fine. Plenty of people start when the semester ends." : "", opts: [
+      ["now", "Now", ""], ["30d", "Within 30 days", ""],
+      ["season", "When my season ends", "", (a) => a.role === "d2d"],
+      ["season", "When my semester ends", "", (a) => a.role === "school"],
+      ["part", "I only want part time", ""]] },
     { key: "state", title: "Where are you based?", hint: "Utah folks can work from our office. Anywhere else works by phone.", type: "state" },
     { key: "contact", title: "Where should I reach you?", hint: "I'll text you personally about your application.", type: "contact" },
   ];
@@ -69,9 +80,10 @@
     $("#rail").style.width = Math.round(PROG[i] * 100) + "%";
     $("#stepN").textContent = "Step " + (i + 1) + " of " + (L.length + 1);
     $("#back").style.visibility = "visible";
-    let h = '<div class="q"><h2>' + esc(q.title) + "</h2>" + (q.hint ? '<p class="hint">' + esc(q.hint) + "</p>" : "");
+    const title = val(q.title), hint = val(q.hint);
+    let h = '<div class="q"><h2>' + esc(title) + "</h2>" + (hint ? '<p class="hint">' + esc(hint) + "</p>" : "");
     if (q.opts) {
-      const shown = q.opts.filter((o) => o[3] !== "noneOnly" || ["none", "job", "school"].indexOf(st.role) >= 0);
+      const shown = q.opts.filter((o) => !o[3] || o[3](st));
       if (st[q.key] && !shown.some((o) => o[0] === st[q.key])) { delete st[q.key]; save(); }
       h += '<div class="opts">' + shown.map((o, n) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><span class="k">' + "ABCDEF"[n] + "</span><span><b>" + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="tick"></span></button>').join("") + "</div>";
       if (q.text) h += '<div class="field cont" id="why_wrap"' + (st[q.key] ? "" : " hidden") + '><label class="lbl" for="why_text">' + esc(q.text) + '</label><textarea class="input" id="why_text" maxlength="240" rows="3" style="min-height:84px">' + esc(st.why_text || "") + '</textarea></div><button class="btn-gold big cont" id="go"' + (st[q.key] ? "" : " hidden") + ">Continue</button>";
@@ -122,7 +134,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return (err.textContent = "Enter a valid email.");
     if (!st.adult) return (err.textContent = "You need to be 18 or older to apply.");
     const go = $("#go"); go.disabled = true; go.textContent = "One moment";
-    const r = await api("ap_submit", { answers: { role: st.role, years: st.years, rank: st.rank, why: st.why, license: st.role === "agent" ? "licensed" : st.license, commit: st.commit },
+    const r = await api("ap_submit", { answers: { role: st.role, years: st.years, why: st.why, license: st.role === "agent" ? "licensed" : st.license, commit: st.commit },
       why_text: st.why_text || "", state: st.state, first: v("first"), last: v("last"), phone: v("phone"), email: v("email"),
       adult: !!st.adult, sms_ok: !!st.sms_ok, source: SRC });
     go.disabled = false; go.textContent = "Continue to booking";
