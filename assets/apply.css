@@ -266,3 +266,4 @@ textarea.input { resize: none; min-height: 96px; }
 .stats .stat-earn b small { font-size: 0.5em; margin-left: 2px; }
 .stats .stat-earn span { margin-top: 8px; }
 .stats .stat-earn a { color: var(--gold); text-decoration: none; margin-left: 2px; }
+.lines li b { color: var(--text, #f2efe6); font-weight: 700; }
