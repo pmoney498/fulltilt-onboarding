@@ -90,3 +90,4 @@ details p { margin: 0 0 16px; color: var(--muted); max-width: 56ch; }
   .ap-hero .micro, .ap-sec.last .micro { text-align: left; }
   .ap-hero h1 { font-size: clamp(42px, 10vw, 76px); }
 }
+.q .field.cont { margin: 32px 0 0; }
