@@ -346,3 +346,47 @@ textarea.input { resize: none; min-height: 96px; }
 @media (max-width: 350px) { .hero-panel .hero-eyebrow { font-size: 10px; letter-spacing: 0.06em; } .hero-panel { padding-left: 18px; padding-right: 18px; } }
 @media (max-width: 520px) { .hero-panel .hero-eyebrow { flex-direction: column; align-items: flex-start; gap: 8px; font-size: 12px; letter-spacing: 0.16em; } .hero-panel .hero-eyebrow .dot { display: none; } }
 @media (max-width: 350px) { .hero-panel .hero-eyebrow { font-size: 11px; letter-spacing: 0.12em; } }
+
+/* ===== De-template pass (2026-12-31, independent AI-tell audit). Last in the file so it wins. ===== */
+/* exact brand gold from the logo master (deliverables/brand/final: #C9B37E), not an amber-leaning gold */
+:root { --gold: #c9b37e; --gold-grad: linear-gradient(180deg, #e3d6ad 0%, #bba56f 100%); }
+.btn-gold, .btn-gold:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+/* no glows, no heavy drop shadows: hairlines only */
+.hero::before { display: none; }
+.hero-card, .final, .card { box-shadow: none; }
+.final { background: #0f1f18; border: 1px solid var(--line-2); }
+.final::before, .final::after { display: none; }
+/* hero panel: two flat tones of the brand green, no grid, no chart */
+.hero-panel { background: linear-gradient(180deg, #13392c 0%, #0e241c 100%); border: 1px solid rgba(201, 179, 126, 0.25); box-shadow: none; }
+.hero-panel::before { display: none; }
+.hero h1 .h1-sub strong { color: var(--gold); font-weight: 700; }
+/* first-month card: neutral rows, no fake progress */
+.hc-top { color: var(--muted); }
+.hc-top span { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 700; color: var(--text); }
+.hc-list li { grid-template-columns: 96px 1fr; }
+.hc-list li span { color: var(--text); font-weight: 400; }
+/* one section rhythm everywhere */
+.block { padding-top: 80px; }
+.logos-mid { margin-top: 80px; }
+.block h2 { margin-bottom: 26px; }
+.logos .label { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; }
+/* plain lists instead of icon cards */
+.plainlist p { margin: 0; padding: 16px 0; border-top: 1px solid var(--line); font-size: 19px; line-height: 1.45; color: var(--text); }
+.plainlist p:last-child { border-bottom: 1px solid var(--line); }
+.fit li { grid-template-columns: 1fr; padding: 12px 0; border-top: 1px solid var(--line); }
+.fit .card { box-shadow: none; }
+.give > div { padding: 20px 0; border-top: 1px solid var(--line); }
+.give > div:last-child { border-bottom: 1px solid var(--line); }
+.give h3 { margin: 0 0 6px; font-size: 19px; }
+.give p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.howto { list-style: none; counter-reset: h; margin: 0 0 30px; padding: 0; }
+.howto li { counter-increment: h; padding: 16px 0; border-top: 1px solid var(--line); font-size: 19px; color: var(--text); }
+.howto li:last-child { border-bottom: 1px solid var(--line); }
+.howto li::before { content: counter(h) ".  "; color: var(--gold); font-weight: 700; }
+@media (min-width: 860px) {
+  .give { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+  .give > div:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+}
+/* one Apply button on phones: the bottom sticky; the nav button stays on desktop */
+@media (max-width: 859px) { .nav .btn-gold.sm { display: none; } }
+.opt { grid-template-columns: 1fr 22px; }
