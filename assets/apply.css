@@ -420,3 +420,5 @@ body { overflow-x: hidden; }
 .band { isolation: isolate; }
 .faq details p { padding-right: 0; }
 .booked-card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 18px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* savings sits on the same line as the caption (Parker 2026-12-31) */
+.stats .save { display: inline; margin: 0 0 0 6px; white-space: nowrap; }
