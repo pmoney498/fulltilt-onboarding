@@ -51,19 +51,19 @@
     sticky.classList.toggle("show", past && seen.size === 0);
   });
   bigs.forEach((b) => io.observe(b));
-  if (st.result) { startFlow(); }
 
   function startFlow() {
     $("#landing").hidden = true; $("#flow").hidden = false; window.scrollTo(0, 0);
     if (!st.result) { history.pushState({ s: i }, ""); render(); } else renderResult();
   }
   window.addEventListener("popstate", () => {
-    if (st.result) return;
+    if (st.result) { home(); return; }
     if (i > 0) { i--; st.i = i; save(); render(); history.pushState({ s: i }, ""); }
     else { $("#flow").hidden = true; $("#landing").hidden = false; }
   });
+  const home = () => { $("#flow").hidden = true; $("#landing").hidden = false; $("#back").textContent = "Back"; window.scrollTo(0, 0); };
   $("#back").onclick = () => {
-    if (st.result) { return; }
+    if (st.result) { home(); return; }
     if (i > 0) { i--; st.i = i; save(); render(); } else { $("#flow").hidden = true; $("#landing").hidden = false; }
   };
 
@@ -148,7 +148,7 @@
   function renderResult() {
     const r = st.result;
     $("#rail").style.width = r.booked ? "100%" : "94%";
-    $("#stepN").textContent = r.booked ? "" : "Last step"; $("#back").style.visibility = "hidden";
+    $("#stepN").textContent = r.booked ? "" : "Last step"; $("#back").style.visibility = "visible"; $("#back").textContent = "Close";
     if (r.booked) return renderBooked(new Date(r.booked));
     return renderSlots();
   }
@@ -189,28 +189,30 @@
   }
 
   function renderBooked(d) {
-    $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "hidden";
+    $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "visible"; $("#back").textContent = "Close";
     const end = new Date(d.getTime() + 20 * 60000);
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const inp = st.meet === "in_person";
-    const title = (inp ? "Meeting" : "Virtual meeting") + " with Parker Marquis (Full Tilt)", det = inp ? "In person at the Full Tilt office in Utah. Parker texts you the address." : "Parker calls you from (801) 557-7501.";
+    const title = (inp ? "Meeting" : "Virtual meeting") + " with Parker Marquis (Full Tilt)", det = inp ? "In person at the Full Tilt office in Utah. Parker texts you the address." : "Parker calls you from (951) 850-2790.";
     const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + z(d) + "/" + z(end) + "&details=" + encodeURIComponent(det);
     const ics = "data:text/calendar;charset=utf-8," + encodeURIComponent(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Full Tilt//Apply//EN", "BEGIN:VEVENT",
       "UID:" + z(d) + "-ft@fulltilt", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(end), "SUMMARY:" + title, "DESCRIPTION:" + det, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
-    const vcf = "data:text/vcard;charset=utf-8," + encodeURIComponent(["BEGIN:VCARD", "VERSION:3.0", "N:Marquis;Parker;;;", "FN:Parker Marquis", "ORG:Full Tilt Financial", "TEL;TYPE=CELL:+18015577501", "END:VCARD"].join("\r\n"));
+    const vcf = "data:text/vcard;charset=utf-8," + encodeURIComponent(["BEGIN:VCARD", "VERSION:3.0", "N:Marquis;Parker;;;", "FN:Parker Marquis", "ORG:Full Tilt Financial", "TEL;TYPE=CELL:+19518502790", "END:VCARD"].join("\r\n"));
     const phone = (st.phone || "").replace(/\D/g, "").slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
     const ck = '<svg><use href="#i-check"/></svg>';
     $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
       '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + '</b><b class="t">' + fmtT(d) + (fmtT(d) !== fmtMT(d) ? ' <small>(' + fmtMT(d) + " MT)</small>" : "") + "</b><span>" +
-      (inp ? "In person at our Utah office. I\'ll text you the address." : 'Virtual. I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(801) 557-7501</span>.') + "</span></div>" +
+      (inp ? "In person at our Utah office. I\'ll text you the address." : 'Virtual. I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(951) 850-2790</span>.') + "</span></div>" +
       '<p class="plain">What to expect</p><ul class="lines">' +
       '<li>' + ck + '<span><b>We sit down and talk.</b> About 20 minutes, one on one. I want to hear your background, your goals, and what you want this to become.</span></li>' +
       '<li>' + ck + '<span><b>I show you how the business works.</b> Where the leads come from, how training and coaching run, how you get paid, and the path from licensed to closing.</span></li>' +
       '<li>' + ck + '<span><b>You leave with a clear answer.</b> If it\'s a fit, we map your next steps and your exam date. If it isn\'t, I\'ll tell you straight. No cost and no pressure either way.</span></li>' +
       '<li>' + ck + '<span><b>Bring your questions.</b> Nothing is off the table.</span></li></ul>' +
-      '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
+      '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save Parker\'s number</a>' +
       '<a class="btn-line" href="' + ics + '" download="meeting-with-parker.ics">Add to Apple Calendar</a>' +
       '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
-      '<p class="small muted" style="margin-top:14px">' + (st.sms_ok ? "Watch for my text and reply YES to confirm. Need a different time? Just reply to it." : "A calendar invite is in your email. Need a different time? Call or text (801) 557-7501.") + "</p></div>";
+      '<button type="button" class="btn-line done" id="done" style="margin-top:22px;width:100%">Done, back to the home page</button></div>';
+    $("#done").onclick = home;
   }
+  if (st.result) { startFlow(); }   // after all helpers exist: a refresh on the booked screen used to crash here
 })();
