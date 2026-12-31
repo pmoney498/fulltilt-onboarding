@@ -27,7 +27,7 @@
       <h1>Recruit hub</h1>
       <form id="lf" style="margin-top:36px">
         <div class="field"><label class="lbl" for="hemail">Email</label><input class="input" id="hemail" type="email" autocomplete="username" inputmode="email"></div>
-        <div class="field"><label class="lbl" for="code">Hub code</label><input class="input" id="code" autocomplete="current-password" autocapitalize="characters"></div>
+        <div class="field"><label class="lbl" for="code">Password</label><input class="input" id="code" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
         <button class="btn block">Open the hub</button>
         <p class="err" id="lerr"></p>
       </form>
@@ -154,7 +154,7 @@ $("#drawer").addEventListener("click", (e) => { if (e.target.id === "drawer") $(
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#drawer").hidden = true; });
 
 $("#lf").addEventListener("submit", (e) => {
-  e.preventDefault(); code = $("#code").value.trim().toUpperCase(); email = $("#hemail").value.trim().toLowerCase();
+  e.preventDefault(); code = $("#code").value.trim(); email = $("#hemail").value.trim().toLowerCase();
   try { localStorage.setItem("ft_hub", code); localStorage.setItem("ft_hub_email", email); } catch (er) {} load();
 });
 $("#refresh").onclick = load;
