@@ -34,6 +34,7 @@
     { key: "state", title: "Where are you based?", hint: "Utah folks can work from our office. Anywhere else works by phone.", type: "state" },
     { key: "contact", title: "Where should I reach you?", hint: "I'll text you personally about your application.", type: "contact" },
   ];
+  const BOOK_TXT = () => st.meet === "in_person" ? "Book my in-person meeting" : "Book my virtual meeting";   // follows the box they tap
   const PROG = [0.14, 0.27, 0.38, 0.48, 0.57, 0.65, 0.72, 0.8, 0.86];   // fast, then slow (feels short)
   const live = () => QS.filter((q) => !(q.skipIf && q.skipIf(st)));
   let i = Math.min(st.i || 0, QS.length - 1);
@@ -171,7 +172,7 @@
     h += '<div class="slot-days">' + days.map((d) => '<button class="day" type="button" data-day="' + d.toDateString() + '" aria-pressed="' + (d.toDateString() === day) + '"><b>' + fmtDay(d) + "</b><small>" + fmtMD(d) + "</small></button>").join("") + "</div>";
     h += '<div class="times">' + slots.filter((d) => d.toDateString() === day).map((d) => '<button class="time" type="button" data-t="' + d.toISOString() + '" aria-pressed="' + (st.pickT === d.toISOString()) + '">' + fmtT(d) + "</button>").join("") + "</div>";
     h += '<p class="tznote">' + (sameTz ? "Times in Mountain Time." : "Times in your time zone (" + esc(tzName.replace(/_/g, " ")) + ").") + "</p>";
-    h += '<button class="btn-gold big cont" id="book"' + (st.pickT ? "" : " disabled") + '>Book my call</button><p class="err" id="err" role="alert"></p></div>';
+    h += '<button class="btn-gold big cont" id="book"' + (st.pickT ? "" : " disabled") + '>' + BOOK_TXT() + '</button><p class="err" id="err" role="alert"></p></div>';
     $("#screen").innerHTML = h;
     document.querySelectorAll("[data-meet]").forEach((b) => b.onclick = () => { st.meet = b.dataset.meet; save(); renderSlots(day); });
     document.querySelectorAll(".day").forEach((b) => b.onclick = () => { st.pickDay = b.dataset.day; st.pickT = ""; save(); renderSlots(b.dataset.day); });
@@ -181,7 +182,7 @@
       const r = await api("ap_book", { id: st.result.id, start: st.pickT, meet: st.meet });
       if (!r.ok) {
         if (r.slots) { st.result.slots = r.slots; st.pickT = ""; save(); renderSlots(); }
-        $("#err").textContent = r.error || "Couldn't book that time. Try another."; btn.textContent = "Book my call"; return;
+        $("#err").textContent = r.error || "Couldn't book that time. Try another."; btn.textContent = BOOK_TXT(); return;
       }
       st.result.booked = r.booked; save(); renderBooked(new Date(r.booked));
     };
@@ -192,7 +193,7 @@
     const end = new Date(d.getTime() + 20 * 60000);
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const inp = st.meet === "in_person";
-    const title = (inp ? "Meeting" : "Call") + " with Parker Marquis (Full Tilt)", det = inp ? "In person at the Full Tilt office in Utah. Parker texts you the address." : "Parker calls you from (801) 557-7501.";
+    const title = (inp ? "Meeting" : "Virtual meeting") + " with Parker Marquis (Full Tilt)", det = inp ? "In person at the Full Tilt office in Utah. Parker texts you the address." : "Parker calls you from (801) 557-7501.";
     const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + z(d) + "/" + z(end) + "&details=" + encodeURIComponent(det);
     const ics = "data:text/calendar;charset=utf-8," + encodeURIComponent(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Full Tilt//Apply//EN", "BEGIN:VEVENT",
       "UID:" + z(d) + "-ft@fulltilt", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(end), "SUMMARY:" + title, "DESCRIPTION:" + det, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
@@ -202,9 +203,13 @@
     $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
       '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + '</b><b class="t">' + fmtT(d) + (fmtT(d) !== fmtMT(d) ? ' <small>(' + fmtMT(d) + " MT)</small>" : "") + "</b><span>" +
       (inp ? "In person at our Utah office. I\'ll text you the address." : 'Virtual. I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(801) 557-7501</span>.') + "</span></div>" +
-      '<p class="plain">What to expect</p><ul class="lines"><li>' + ck + '<span>About 20 minutes. I learn about you, you learn how this works.</span></li><li>' + ck + '<span>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</span></li><li>' + ck + '<span>Have one question ready that you want answered.</span></li></ul>' +
+      '<p class="plain">What to expect</p><ul class="lines">' +
+      '<li>' + ck + '<span><b>We sit down and talk.</b> About 20 minutes, one on one. I want to hear your background, your goals, and what you want this to become.</span></li>' +
+      '<li>' + ck + '<span><b>I show you how the business works.</b> Where the leads come from, how training and coaching run, how you get paid, and the path from licensed to closing.</span></li>' +
+      '<li>' + ck + '<span><b>You leave with a clear answer.</b> If it\'s a fit, we map your next steps and your exam date. If it isn\'t, I\'ll tell you straight. No cost and no pressure either way.</span></li>' +
+      '<li>' + ck + '<span><b>Bring your questions.</b> Nothing is off the table.</span></li></ul>' +
       '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
-      '<a class="btn-line" href="' + ics + '" download="call-with-parker.ics">Add to Apple Calendar</a>' +
+      '<a class="btn-line" href="' + ics + '" download="meeting-with-parker.ics">Add to Apple Calendar</a>' +
       '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
       '<p class="small muted" style="margin-top:14px">' + (st.sms_ok ? "Watch for my text and reply YES to confirm. Need a different time? Just reply to it." : "A calendar invite is in your email. Need a different time? Call or text (801) 557-7501.") + "</p></div>";
   }
