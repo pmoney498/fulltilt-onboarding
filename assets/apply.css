@@ -259,3 +259,10 @@ textarea.input { resize: none; min-height: 96px; }
   .stats-d { display: none; }
   .hero-copy .stats-m { display: grid; margin: 26px 0 0; }
 }
+
+/* earnings-potential cell spans the stats grid (Parker 2026-12-31) */
+.stats .stat-earn { grid-column: 1 / -1; display: block; }
+.stats .stat-earn b { font-size: clamp(34px, 9vw, 46px); white-space: nowrap; }
+.stats .stat-earn b small { font-size: 0.5em; margin-left: 2px; }
+.stats .stat-earn span { margin-top: 8px; }
+.stats .stat-earn a { color: var(--gold); text-decoration: none; margin-left: 2px; }
