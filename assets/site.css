@@ -213,3 +213,15 @@ textarea.input { border: 1px solid var(--line-strong); padding: 12px; font-size:
   .stat b { font-size: 30px; }
   .r-row { grid-template-columns: 1fr auto; }
 }
+
+/* header lockup: mark + live-text wordmark + Powered by EverLife (2026-12-30) */
+.brand { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); }
+.brand .mark { height: 34px; width: auto; }
+.brand .wm { display: flex; flex-direction: column; gap: 6px; padding-left: 14px; border-left: 1px solid var(--line-strong); }
+.brand .name { font: 600 15px/1 var(--sans); font-stretch: 125%; letter-spacing: 0.1em; white-space: nowrap; }
+.brand .name em { font-style: normal; color: var(--gold); font-weight: 500; }
+.brand .pw { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1; color: var(--muted); }
+.brand .pw img { width: 14px; height: 14px; }
+@media (max-width: 380px) { .brand .name { font-size: 13px; letter-spacing: 0.08em; } .brand .mark { height: 30px; } }
+
+@media (max-width: 560px) { header.top .meta { display: none; } }
