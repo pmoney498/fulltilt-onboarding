@@ -36,9 +36,10 @@
 
   <main id="hub" hidden>
     <div class="hub-head">
-      <div><h1 style="font-size:44px">Recruits</h1></div>
+      <div><div class="seg" id="view" style="max-width:320px;margin-bottom:22px"><button type="button" data-v="recruits" aria-pressed="true">Recruits</button><button type="button" data-v="apps" aria-pressed="false">Applicants</button></div><h1 style="font-size:44px" id="viewTitle">Recruits</h1></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn ghost sm" id="copySignup">Copy sign-up link</button>
+        <button class="btn ghost sm" id="copyApply">Copy bio link</button>
         <button class="btn ghost sm" id="refresh">Refresh</button>
       </div>
     </div>
@@ -53,7 +54,11 @@
 <script src="assets/common.js"></script>
 <script>
 let code = "", email = ""; try { code = localStorage.getItem("ft_hub") || ""; email = localStorage.getItem("ft_hub_email") || ""; } catch (e) {}
-let all = [], tab = "all";
+let all = [], apps = [], tab = "all", view = "recruits", aTab = "all";
+const AP_LABEL = { d2d: "Door-to-door", phone: "Phone sales", other_sales: "Other sales", none: "Not in sales", lt1: "Under 1 yr", "1to3": "1 to 3 yrs", "3plus": "3+ yrs", never: "Never sold",
+  own: "Wants to own it", seasonal: "Done with seasonal", phones: "Phones not doors", exploring: "Exploring", licensed: "Licensed", willing: "Will license", unsure: "Unsure on licensing",
+  full: "Full time", part: "Part time", not_now: "Not now" };
+const AP_STAGES = [["new", "New"], ["texted", "Texted"], ["booked", "Booked"], ["showed", "Showed"], ["no_show", "No-show"], ["yes", "Yes, onboarding"], ["not_now", "Not now"], ["no", "No"]];
 
 const RTS = STAGES.find((s) => s.key === "rts");
 function isRts(r) { return stageDone(RTS, r); }
@@ -73,9 +78,10 @@ function phaseOf(r) { if (isRts(r)) return "Ready to sell"; const c = currentSta
 function needsPush(r) { return flags(r).list.some((x) => x[1]); }
 
 async function load() {
-  const r = await api("ob_admin_list", { code, email });
+  const [r, ra] = await Promise.all([api("ob_admin_list", { code, email }), api("ap_admin_list", { code, email })]);
   if (!r.ok) { try { localStorage.removeItem("ft_hub"); } catch (e) {} code = ""; showLogin(r.error); return; }
   all = r.recruits.map((x) => Object.assign(x, { steps: x.steps || {} }));
+  apps = ra.ok ? ra.applicants : [];
   $("#login").hidden = true; $("#hub").hidden = false;
   $("#updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   render();
@@ -83,6 +89,9 @@ async function load() {
 function showLogin(msg) { $("#hub").hidden = true; $("#login").hidden = false; $("#lerr").textContent = msg || ""; if (email) $("#hemail").value = email; }
 
 function render() {
+  document.querySelectorAll("#view button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
+  $("#viewTitle").textContent = view === "apps" ? "Applicants" : "Recruits";
+  if (view === "apps") return renderApps();
   const push = all.filter(needsPush).length;
   const rts = all.filter(isRts).length;
   const lic = all.filter((r) => phaseOf(r) === "Licensing").length;
@@ -159,6 +168,66 @@ $("#lf").addEventListener("submit", (e) => {
 });
 $("#refresh").onclick = load;
 $("#copySignup").onclick = () => copyText(SITE_URL);
+$("#copyApply").onclick = () => copyText(SITE_URL + "apply/?s=bio");
+document.querySelectorAll("#view button").forEach((b) => b.onclick = () => { view = b.dataset.v; render(); });
+
+function apState(a) {
+  if (a.booked) return ["Call " + new Date(a.booked).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), new Date(a.booked) < new Date() ? 0 : 2];
+  if (a.status === "qualified") return ["Qualified, not booked. Text them.", 1];
+  return [a.status === "not_fit" ? "Not a fit (under 18)" : "Not yet", 0];
+}
+function renderApps() {
+  const wk = apps.filter((a) => daysSince(a.created) < 7).length, q = apps.filter((a) => a.status === "qualified").length;
+  const bk = apps.filter((a) => a.booked).length, sh = apps.filter((a) => a.stage === "showed" || a.stage === "yes").length;
+  $("#stats").innerHTML = [["This week", wk], ["Qualified", q], ["Booked", bk], ["Showed", sh], ["Yes", apps.filter((a) => a.stage === "yes").length]]
+    .map((s) => '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>").join("");
+  const tabs = [["all", "All"], ["act", "Needs a text"], ["booked", "Booked"], ["not_yet", "Not yet"]];
+  $("#tabs").innerHTML = tabs.map((t) => '<button data-atab="' + t[0] + '" aria-pressed="' + (aTab === t[0]) + '">' + t[1] + "</button>").join("");
+  document.querySelectorAll("[data-atab]").forEach((b) => b.onclick = () => { aTab = b.dataset.atab; renderApps(); });
+  let rows = apps.slice().sort((a, b) => new Date(b.created) - new Date(a.created));
+  if (aTab === "act") rows = rows.filter((a) => a.status === "qualified" && !a.booked && (a.stage || "new") === "new");
+  if (aTab === "booked") rows = rows.filter((a) => a.booked);
+  if (aTab === "not_yet") rows = rows.filter((a) => a.status !== "qualified");
+  if (!rows.length) { $("#list").innerHTML = '<p class="empty">' + (apps.length ? "Nobody here." : "No applications yet. Copy the bio link and put it in your Instagram bio.") + "</p>"; return; }
+  $("#list").innerHTML = rows.map((a) => {
+    const s = apState(a), stg = (AP_STAGES.find((x) => x[0] === (a.stage || "new")) || AP_STAGES[0])[1];
+    return '<div class="r-row" data-app="' + a.id + '"><div><div class="r-name">' + esc(a.first + " " + a.last) + '</div><div class="r-sub">' + esc(a.state) + " · applied " + esc(ago(a.created)) + " · " + esc(a.source) + "</div>" +
+      '<div class="' + (s[1] === 1 ? "r-reason" : "r-sub") + '" style="margin-top:6px">' + esc(s[0]) + "</div></div>" +
+      '<div class="r-stage r-sub">' + esc([AP_LABEL[a.role], AP_LABEL[a.years], AP_LABEL[a.license], AP_LABEL[a.commit]].join(" · ")) + "</div>" +
+      '<div class="r-visit r-sub">' + esc(stg) + "</div>" +
+      '<div class="r-actions"><a class="icon-btn" href="tel:+1' + esc(a.phone) + '" data-stop>Call</a><a class="icon-btn" href="sms:+1' + esc(a.phone) + '" data-stop>Text</a></div></div>';
+  }).join("");
+  document.querySelectorAll("[data-stop]").forEach((el) => el.addEventListener("click", (e) => e.stopPropagation()));
+  document.querySelectorAll("[data-app]").forEach((el) => el.onclick = () => openApp(el.dataset.app));
+}
+function openApp(id) {
+  const a = apps.find((x) => x.id === id); if (!a) return;
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="r-sub">' + esc(apState(a)[0]) + '</span><button class="icon-btn" id="close">Close</button></div>';
+  h += '<h2 style="margin-top:16px">' + esc(a.first + " " + a.last) + "</h2>";
+  h += '<div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><a class="btn sm" href="tel:+1' + esc(a.phone) + '">Call</a><a class="btn ghost sm" href="sms:+1' + esc(a.phone) + '">Text</a><a class="btn ghost sm" href="mailto:' + esc(a.email) + '">Email</a></div>';
+  h += '<dl class="kv"><dt>Phone</dt><dd>' + esc(a.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")) + "</dd><dt>Email</dt><dd>" + esc(a.email) + "</dd><dt>State</dt><dd>" + esc(a.state) +
+    "</dd><dt>Does now</dt><dd>" + esc(AP_LABEL[a.role]) + "</dd><dt>Selling</dt><dd>" + esc(AP_LABEL[a.years]) + "</dd><dt>Why now</dt><dd>" + esc(AP_LABEL[a.why]) + (a.why_text ? ': "' + esc(a.why_text) + '"' : "") +
+    "</dd><dt>License</dt><dd>" + esc(AP_LABEL[a.license]) + "</dd><dt>Commit</dt><dd>" + esc(AP_LABEL[a.commit]) + "</dd><dt>Texting OK</dt><dd>" + (a.sms_ok ? "Yes" : "No, call instead") +
+    "</dd><dt>Source</dt><dd>" + esc(a.source) + "</dd><dt>Applied</dt><dd>" + esc(fmtDate(a.created, true)) + (a.applied_again ? " (applied " + (a.applied_again + 1) + "x)" : "") + "</dd></dl>";
+  h += '<p class="plain" style="margin:24px 0 8px">Stage</p><div class="chips" id="apStage">' + AP_STAGES.map((s) => '<button type="button" class="chip" data-s="' + s[0] + '" aria-pressed="' + ((a.stage || "new") === s[0]) + '">' + s[1] + "</button>").join("") + "</div>";
+  h += '<p class="small muted" style="margin-top:10px">When they say yes, send them the onboarding sign-up link.</p><button class="btn ghost sm" id="copyOn" style="margin-top:6px">Copy onboarding link</button>';
+  const notes = (a.notes || "").split("\n").filter(Boolean);
+  h += '<p class="plain" style="margin:28px 0 8px">Notes</p><div class="note-log">' + (notes.length ? notes.map((n) => { const m = n.match(/^(\w{3} \d{1,2}): (.*)$/); return "<div>" + (m ? "<time>" + esc(m[1]) + "</time>" + esc(m[2]) : esc(n)) + "</div>"; }).join("") : '<div class="muted">No notes yet.</div>') + "</div>";
+  h += '<textarea class="input" id="note" placeholder="Add a note" style="margin-top:12px"></textarea><button class="btn sm" id="saveNote" style="margin-top:10px">Add note</button>';
+  $("#panel").innerHTML = h; $("#drawer").hidden = false;
+  $("#close").onclick = () => ($("#drawer").hidden = true);
+  $("#copyOn").onclick = () => copyText(SITE_URL);
+  document.querySelectorAll("#apStage .chip").forEach((c) => c.onclick = async () => {
+    const res = await api("ap_admin_update", { code, email, id: a.id, stage: c.dataset.s });
+    if (res.ok) { Object.assign(a, res.applicant); toast("Saved"); openApp(a.id); renderApps(); } else toast(res.error || "Didn't save");
+  });
+  $("#saveNote").onclick = async () => {
+    const t = $("#note").value.trim(); if (!t) return;
+    const n = (fmtDate(new Date().toISOString()) + ": " + t.replace(/\s+/g, " ") + "\n" + (a.notes || "")).slice(0, 3000);
+    const res = await api("ap_admin_update", { code, email, id: a.id, note: n });
+    if (res.ok) { a.notes = n; toast("Saved"); openApp(a.id); } else toast(res.error || "Didn't save");
+  };
+}
 document.addEventListener("visibilitychange", () => { if (!document.hidden && code && !$("#hub").hidden) load(); });
 
 if (code) load(); else showLogin("");
