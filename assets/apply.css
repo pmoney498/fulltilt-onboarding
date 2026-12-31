@@ -491,3 +491,8 @@ body { background: #fff; color: var(--text); }
 .band.dark .quote { color: var(--text); }
 /* keep the two green bands from touching the carrier strip without air */
 .band.dark { margin-top: 80px; }
+/* phones: the hero band already holds the stats + first month, so the pain band goes light to keep the rhythm alternating */
+@media (max-width: 859px) {
+  .pain-band.dark { --text: #0f1f18; --muted: #4b5a53; --faint: #7b8781; --line: rgba(19, 57, 44, 0.12); --line-2: rgba(19, 57, 44, 0.22); --gold: #13392c; color: var(--text); }
+  .pain-band.dark::before { background: #f5f4ef; }
+}
