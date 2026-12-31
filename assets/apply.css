@@ -67,3 +67,9 @@ details p { margin: 0 0 16px; color: var(--muted); max-width: 56ch; }
 .booked-card span { color: var(--muted); font-size: 15px; }
 
 .flow-top .brand-mini { height: 22px; width: auto; opacity: 0.9; }
+
+.btn:disabled { opacity: 1; background: transparent; color: var(--faint); border-color: var(--line-strong); }
+.slot-days { flex-wrap: wrap; overflow: visible; }
+.day { min-width: 0; flex: 1 1 64px; }
+.ap-foot { padding-bottom: 140px; }
+.checkrow a { color: var(--muted); }
