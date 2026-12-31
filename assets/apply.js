@@ -60,7 +60,9 @@
     if (i > 0) { i--; st.i = i; save(); render(); history.pushState({ s: i }, ""); }
     else { $("#flow").hidden = true; $("#landing").hidden = false; }
   });
-  const home = () => { $("#flow").hidden = true; $("#landing").hidden = false; $("#back").textContent = "Back"; window.scrollTo(0, 0); };
+  const home = () => { $("#flow").hidden = true; $("#landing").hidden = false; $("#xclose").hidden = true; window.scrollTo(0, 0); };
+  const showX = () => { $("#back").style.visibility = "hidden"; $("#stepN").textContent = ""; $("#xclose").hidden = false; };
+  $("#xclose").onclick = home;
   $("#back").onclick = () => {
     if (st.result) { home(); return; }
     if (i > 0) { i--; st.i = i; save(); render(); } else { $("#flow").hidden = true; $("#landing").hidden = false; }
@@ -147,7 +149,7 @@
   function renderResult() {
     const r = st.result;
     $("#rail").style.width = r.booked ? "100%" : "94%";
-    $("#stepN").textContent = r.booked ? "" : "Last step"; $("#back").style.visibility = "visible"; $("#back").textContent = "Close";
+    showX();
     if (r.booked) return renderBooked(new Date(r.booked));
     return renderSlots();
   }
@@ -188,7 +190,7 @@
   }
 
   function renderBooked(d) {
-    $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "visible"; $("#back").textContent = "Close";
+    $("#rail").style.width = "100%"; showX();
     const end = new Date(d.getTime() + 20 * 60000);
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const inp = st.meet === "in_person";
@@ -202,15 +204,12 @@
       '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + '</b><b class="t">' + fmtT(d) + (fmtT(d) !== fmtMT(d) ? ' <small>(' + fmtMT(d) + " MT)</small>" : "") + "</b><span>" +
       (inp ? "In person at our Utah office. I\'ll text you the address." : 'Virtual. I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(951) 850-2790</span>.') + "</span></div>" +
       '<p class="plain">What to expect</p><ul class="lines">' +
-      '<li>' + ck + '<span><b>We sit down and talk.</b> About 20 minutes, one on one. I want to hear your background, your goals, and what you want this to become.</span></li>' +
-      '<li>' + ck + '<span><b>I show you how the business works.</b> Where the leads come from, how training and coaching run, how you get paid, and the path from licensed to closing.</span></li>' +
-      '<li>' + ck + '<span><b>You leave with a clear answer.</b> If it\'s a fit, we map your next steps and your exam date. If it isn\'t, I\'ll tell you straight. No cost and no pressure either way.</span></li>' +
-      '<li>' + ck + '<span><b>Bring your questions.</b> Nothing is off the table.</span></li></ul>' +
+      '<li>' + ck + '<span><b>We sit down and talk.</b></span></li>' +
+      '<li>' + ck + '<span><b>I show you how the business works.</b></span></li>' +
+      '<li>' + ck + '<span><b>You leave with a clear answer.</b></span></li></ul>' +
       '<div class="btn-row">' +
       '<a class="btn-line" href="' + ics + '" download="meeting-with-parker.ics">Add to Apple Calendar</a>' +
-      '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
-      '<button type="button" class="btn-gold big done" id="done" style="margin-top:22px;width:100%">Done, back to the home page</button></div>';
-    $("#done").onclick = home;
+      '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' + "</div>";
   }
   if (st.result) { startFlow(); }   // after all helpers exist: a refresh on the booked screen used to crash here
 })();
