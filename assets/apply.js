@@ -197,7 +197,6 @@
     const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + z(d) + "/" + z(end) + "&details=" + encodeURIComponent(det);
     const ics = "data:text/calendar;charset=utf-8," + encodeURIComponent(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Full Tilt//Apply//EN", "BEGIN:VEVENT",
       "UID:" + z(d) + "-ft@fulltilt", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(end), "SUMMARY:" + title, "DESCRIPTION:" + det, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
-    const vcf = "data:text/vcard;charset=utf-8," + encodeURIComponent(["BEGIN:VCARD", "VERSION:3.0", "N:Marquis;Parker;;;", "FN:Parker Marquis", "ORG:Full Tilt Financial", "TEL;TYPE=CELL:+19518502790", "END:VCARD"].join("\r\n"));
     const phone = (st.phone || "").replace(/\D/g, "").slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
     const ck = '<svg><use href="#i-check"/></svg>';
     $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
@@ -208,10 +207,10 @@
       '<li>' + ck + '<span><b>I show you how the business works.</b> Where the leads come from, how training and coaching run, how you get paid, and the path from licensed to closing.</span></li>' +
       '<li>' + ck + '<span><b>You leave with a clear answer.</b> If it\'s a fit, we map your next steps and your exam date. If it isn\'t, I\'ll tell you straight. No cost and no pressure either way.</span></li>' +
       '<li>' + ck + '<span><b>Bring your questions.</b> Nothing is off the table.</span></li></ul>' +
-      '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save Parker\'s number</a>' +
+      '<div class="btn-row">' +
       '<a class="btn-line" href="' + ics + '" download="meeting-with-parker.ics">Add to Apple Calendar</a>' +
       '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
-      '<button type="button" class="btn-line done" id="done" style="margin-top:22px;width:100%">Done, back to the home page</button></div>';
+      '<button type="button" class="btn-gold big done" id="done" style="margin-top:22px;width:100%">Done, back to the home page</button></div>';
     $("#done").onclick = home;
   }
   if (st.result) { startFlow(); }   // after all helpers exist: a refresh on the booked screen used to crash here
