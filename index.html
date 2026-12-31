@@ -22,7 +22,6 @@
 
   <main id="join">
     <section class="hero">
-      <p class="eyebrow">Your path</p>
       <h1>From first lesson to first close.</h1>
       <p class="lede">Licensing, contracting, and your first deals, laid out one step at a time.</p>
     </section>
@@ -32,8 +31,8 @@
         <div class="field"><label class="lbl" for="first">First name</label><input class="input" id="first" autocomplete="given-name" required></div>
         <div class="field"><label class="lbl" for="last">Last name</label><input class="input" id="last" autocomplete="family-name" required></div>
       </div>
-      <div class="field"><label class="lbl" for="phone">Phone</label><input class="input" id="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
-      <div class="field"><label class="lbl" for="email">Email</label><input class="input" id="email" type="email" inputmode="email" autocomplete="email" required></div>
+      <div class="field"><label class="lbl" for="phone">Phone</label><input class="input" id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(801) 555-0123" required></div>
+      <div class="field"><label class="lbl" for="email">Email</label><input class="input" id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@email.com" required></div>
       <div class="field"><label class="lbl" for="state">Home state</label><select class="input" id="state" required><option value="">Select</option></select></div>
       <div class="field">
         <label class="lbl">Have you sold life insurance before?</label>
@@ -57,17 +56,15 @@
 
   <main id="done" hidden>
     <section class="hero">
-      <p class="eyebrow">You're in</p>
       <h1 id="hi">Welcome.</h1>
-      <p class="lede">This is your link. Every step you finish saves here, so keep it one tap away.</p>
+      <p class="lede">Your progress saves to your own link. Keep it one tap away.</p>
+      <div class="btn-row">
+        <a class="btn block" id="open" href="#">Open my path</a>
+        <button class="btn ghost block" id="copy" type="button">Copy my link</button>
+      </div>
+      <p class="plain" style="margin-top:34px">Add it to your home screen</p>
+      <p class="muted small" style="margin:0">iPhone: Share, then Add to Home Screen. Android: menu, then Add to Home screen.</p>
     </section>
-    <div class="copybox"><code id="mylink"></code><button class="btn ghost sm" id="copy" type="button">Copy</button></div>
-    <div style="padding:30px 0 10px">
-      <p class="eyebrow" style="margin-bottom:12px">Put it on your home screen</p>
-      <p class="muted" style="margin:0 0 6px">iPhone: open the link in Safari, tap Share, then Add to Home Screen.</p>
-      <p class="muted" style="margin:0">Android: open it in Chrome, tap the menu, then Add to Home screen.</p>
-    </div>
-    <a class="btn block" id="open" href="#" style="margin-top:26px">Open my path</a>
   </main>
 
   <footer class="foot"><span>Full Tilt Financial</span><span class="powered"><img src="assets/img/everlife-sage.png" alt="">Powered by EverLife</span></footer>
@@ -90,7 +87,6 @@
     try { localStorage.setItem("ft_token", token); } catch (e) {}
     $("#join").hidden = true; $("#done").hidden = false;
     $("#hi").textContent = first ? "Welcome, " + first + "." : "Welcome back.";
-    $("#mylink").textContent = link;
     $("#open").href = "path.html?k=" + token;
     $("#copy").onclick = () => copyText(link);
     window.scrollTo(0, 0);
