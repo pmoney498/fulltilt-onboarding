@@ -73,3 +73,8 @@ details p { margin: 0 0 16px; color: var(--muted); max-width: 56ch; }
 .day { min-width: 0; flex: 1 1 64px; }
 .ap-foot { padding-bottom: 140px; }
 .checkrow a { color: var(--muted); }
+.slot-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.day { flex: none; min-width: 0; }
+.flow-top { display: grid; grid-template-columns: 1fr auto 1fr; }
+.flow-top .step-n { justify-self: end; }
+.flow-top .back { justify-self: start; }
