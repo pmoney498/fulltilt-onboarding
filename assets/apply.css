@@ -252,3 +252,10 @@ textarea.input { resize: none; min-height: 96px; }
 .chips { list-style: none; margin: 4px 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { font-size: 14px; font-weight: 600; color: var(--text); background: rgba(212, 188, 132, 0.08); border: 1px solid rgba(212, 188, 132, 0.28); border-radius: 999px; padding: 8px 14px; }
 .meet .body + .body { margin-top: -6px; }
+
+/* phones: stats grid sits right under the hero button, above the first-week card (Parker 2026-12-31) */
+.stats-m { display: none; }
+@media (max-width: 859px) {
+  .stats-d { display: none; }
+  .hero-copy .stats-m { display: grid; margin: 26px 0 0; }
+}
