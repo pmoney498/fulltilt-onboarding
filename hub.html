@@ -24,8 +24,7 @@
 
   <main id="login" hidden>
     <section class="hero" style="max-width:420px">
-      <p class="eyebrow">Recruit hub</p>
-      <h1>Sign in.</h1>
+      <h1>Recruit hub</h1>
       <form id="lf" style="margin-top:36px">
         <div class="field"><label class="lbl" for="hemail">Email</label><input class="input" id="hemail" type="email" autocomplete="username" inputmode="email"></div>
         <div class="field"><label class="lbl" for="code">Hub code</label><input class="input" id="code" autocomplete="current-password" autocapitalize="characters"></div>
@@ -37,7 +36,7 @@
 
   <main id="hub" hidden>
     <div class="hub-head">
-      <div><p class="eyebrow">Recruit hub</p><h1 style="font-size:44px">Recruits</h1></div>
+      <div><h1 style="font-size:44px">Recruits</h1></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn ghost sm" id="copySignup">Copy sign-up link</button>
         <button class="btn ghost sm" id="refresh">Refresh</button>
@@ -56,19 +55,21 @@
 let code = "", email = ""; try { code = localStorage.getItem("ft_hub") || ""; email = localStorage.getItem("ft_hub_email") || ""; } catch (e) {}
 let all = [], tab = "all";
 
+const RTS = STAGES.find((s) => s.key === "rts");
+function isRts(r) { return stageDone(RTS, r); }
 function flags(r) {
   const f = [];
-  const cur = currentStage(r);
+  const cur = isRts(r) ? null : currentStage(r);
   if (!r.steps.exam_booked && daysSince(r.created) >= HUB_RULES.examBookBy) f.push(["Exam not booked", 1]);
   if (r.exam_date && new Date(r.exam_date + "T12:00:00") > addDays(r.created, HUB_RULES.examWithin) && !r.steps.exam_passed) f.push(["Exam past a week", 1]);
   const stamps = Object.values(r.steps || {}).filter((x) => typeof x === "string").sort();
   const lastMove = stamps[stamps.length - 1] || r.created;
   if (cur && daysSince(lastMove) >= HUB_RULES.stalled) f.push(["Stalled " + daysSince(lastMove) + "d", 1]);
   if (daysSince(r.last_visit) >= HUB_RULES.quiet) f.push(["Quiet " + daysSince(r.last_visit) + "d", 1]);
-  if (!cur) f.push(["Ready to sell", 0]);
+  if (isRts(r)) f.push(["Ready to sell", 0]);
   return { list: f, lastMove };
 }
-function phaseOf(r) { const c = currentStage(r); return c ? c.phase : "Producing"; }
+function phaseOf(r) { if (isRts(r)) return "Ready to sell"; const c = currentStage(r); return c ? c.phase : "Ready to sell"; }
 function needsPush(r) { return flags(r).list.some((x) => x[1]); }
 
 async function load() {
@@ -83,12 +84,12 @@ function showLogin(msg) { $("#hub").hidden = true; $("#login").hidden = false; $
 
 function render() {
   const push = all.filter(needsPush).length;
-  const rts = all.filter((r) => !currentStage(r)).length;
+  const rts = all.filter(isRts).length;
   const lic = all.filter((r) => phaseOf(r) === "Licensing").length;
   const appt = all.filter((r) => phaseOf(r) === "Getting appointed").length;
   $("#stats").innerHTML = [["Recruits", all.length], ["Need a push", push, push ? "warn" : ""], ["Licensing", lic], ["Getting appointed", appt], ["Ready to sell", rts]]
     .map((s) => '<div class="stat ' + (s[2] || "") + '"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>").join("");
-  const tabs = [["all", "All"], ["push", "Need a push"], ["Licensing", "Licensing"], ["Getting appointed", "Getting appointed"], ["Producing", "Producing"]];
+  const tabs = [["all", "All"], ["push", "Need a push"], ["Licensing", "Licensing"], ["Getting appointed", "Getting appointed"], ["Ready to sell", "Ready to sell"]];
   $("#tabs").innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + "</button>").join("");
   document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; render(); });
   let rows = all.slice();
@@ -97,19 +98,22 @@ function render() {
   rows.sort((a, b) => (needsPush(b) - needsPush(a)) || (new Date(b.last_visit) - new Date(a.last_visit)));
   if (!rows.length) { $("#list").innerHTML = '<p class="empty">' + (all.length ? "Nobody here." : "No recruits yet. Copy the sign-up link and send it after your next 1:1.") + "</p>"; return; }
   $("#list").innerHTML = rows.map((r) => {
-    const c = currentStage(r), fl = flags(r), p = Math.round(progress(r) * 100);
-    return '<div class="r-row" data-open="' + r.token + '"><div><div class="r-name">' + esc(r.first + " " + r.last) + '</div><div class="r-sub">' + esc(r.state || "") + " · joined " + esc(fmtDate(r.created)) + "</div></div>" +
+    const c = isRts(r) ? null : currentStage(r), fl = flags(r), p = Math.round(progress(r) * 100);
+    const why = fl.list.filter((x) => x[1]).map((x) => x[0]).join(" · ");
+    return '<div class="r-row" data-open="' + r.token + '"><div><div class="r-name">' + esc(r.first + " " + r.last) + '</div><div class="r-sub">' + esc(r.state || "") + " · joined " + esc(fmtDate(r.created)) + "</div>" +
+      (why ? '<div class="r-reason">' + esc(why) + (c ? " on " + esc(c.label) : "") + "</div>" : "") + "</div>" +
       '<div class="r-stage"><div class="r-sub">' + esc(c ? c.label : "Ready to sell") + " · " + p + '%</div><div class="bar"><i style="width:' + p + '%"></i></div></div>' +
       '<div class="r-visit r-sub">Seen ' + esc(ago(r.last_visit)) + "</div>" +
-      '<div class="flags">' + fl.list.map((x) => '<span class="flag' + (x[1] ? "" : " ok") + '">' + esc(x[0]) + "</span>").join("") + "</div></div>";
+      '<div class="r-actions"><a class="icon-btn" href="tel:+1' + esc(r.phone) + '" data-stop>Call</a><a class="icon-btn" href="sms:+1' + esc(r.phone) + '" data-stop>Text</a></div></div>';
   }).join("");
+  document.querySelectorAll("[data-stop]").forEach((el) => el.addEventListener("click", (e) => e.stopPropagation()));
   document.querySelectorAll("[data-open]").forEach((el) => el.onclick = () => openDrawer(el.dataset.open));
 }
 
 function openDrawer(tok) {
   const r = all.find((x) => x.token === tok); if (!r) return;
-  const c = currentStage(r), link = SITE_URL + "path.html?k=" + r.token, e = r.everlife || {};
-  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">' + esc(c ? c.label : "Ready to sell") + '</p><button class="linkish" id="close">Close</button></div>';
+  const c = isRts(r) ? null : currentStage(r), link = SITE_URL + "path.html?k=" + r.token, e = r.everlife || {};
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">' + esc(c ? c.label : "Ready to sell") + '</p><button class="icon-btn" id="close">Close</button></div>';
   h += '<h2 style="margin-top:16px">' + esc(r.first + " " + r.last) + "</h2>";
   h += '<div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><a class="btn sm" href="tel:+1' + esc(r.phone) + '">Call</a><a class="btn ghost sm" href="sms:+1' + esc(r.phone) + '">Text</a><a class="btn ghost sm" href="mailto:' + esc(r.email) + '">Email</a><button class="btn ghost sm" id="copyLink">Copy their link</button></div>';
   h += '<dl class="kv"><dt>Phone</dt><dd>' + esc(r.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")) + "</dd><dt>Email</dt><dd>" + esc(r.email) + "</dd><dt>Home state</dt><dd>" + esc(r.state) +
@@ -118,22 +122,32 @@ function openDrawer(tok) {
     (e.npn ? "<dt>NPN</dt><dd>" + esc(e.npn) + "</dd>" : "") + (e.legal_name ? "<dt>Legal name</dt><dd>" + esc(e.legal_name) + "</dd>" : "") +
     (e.address ? "<dt>Address</dt><dd>" + esc([e.address, e.city, e.zip].filter(Boolean).join(", ")) + "</dd>" : "") +
     (e.states && e.states.length ? "<dt>States</dt><dd>" + esc(r.state + " + " + e.states.join(", ")) + "</dd>" : "") + "</dl>";
-  h += '<p class="eyebrow" style="margin:28px 0 6px">Path</p><div class="timeline">';
+  h += '<p class="plain" style="margin:28px 0 4px">Path</p>';
   STAGES.concat([GULAG]).forEach((st) => {
     const steps = st.key === "gulag" ? st.steps : stepsFor(st, r.path);
-    steps.forEach((s) => {
-      const d = r.steps[s.key];
-      h += '<div class="' + (d ? "" : "pending") + '"><span>' + esc(st.label + ": " + s.title) + "</span><span>" + (d ? esc(fmtDate(d)) : "") + "</span></div>";
-    });
+    const doneSteps = steps.filter((s) => r.steps[s.key]);
+    const finished = doneSteps.length === steps.length;
+    const lastD = doneSteps.map((s) => r.steps[s.key]).sort().pop();
+    const isCur = c && c.key === st.key;
+    h += '<div class="tl-stage' + (finished ? " done" : "") + '"><div class="h"><span>' + esc(st.label) + "</span><span>" +
+      (finished ? "Done " + esc(fmtDate(lastD)) : doneSteps.length ? doneSteps.length + " of " + steps.length : "") + "</span></div>";
+    if (isCur || st.key === "gulag" && !finished && doneSteps.length) {
+      h += "<ul>" + steps.map((s) => '<li class="' + (r.steps[s.key] ? "" : "todo") + '"><span>' + esc(s.title) + "</span><span>" + (r.steps[s.key] ? esc(fmtDate(r.steps[s.key])) : "") + "</span></li>").join("") + "</ul>";
+    }
+    h += "</div>";
   });
-  h += "</div>";
-  h += '<p class="eyebrow" style="margin:28px 0 10px">Notes</p><textarea class="input" id="note">' + esc(r.notes || "") + '</textarea><button class="btn sm" id="saveNote" style="margin-top:10px">Save note</button>';
+  const notes = (r.notes || "").split("\n").filter(Boolean);
+  h += '<p class="plain" style="margin:28px 0 8px">Notes</p><div class="note-log">' + (notes.length ? notes.map((n) => { const m = n.match(/^(\w{3} \d{1,2}): (.*)$/); return "<div>" + (m ? "<time>" + esc(m[1]) + "</time>" + esc(m[2]) : esc(n)) + "</div>"; }).join("") : '<div class="muted">No notes yet.</div>') + "</div>";
+  h += '<textarea class="input" id="note" placeholder="Add a note" style="margin-top:12px"></textarea><button class="btn sm" id="saveNote" style="margin-top:10px">Add note</button>';
   $("#panel").innerHTML = h; $("#drawer").hidden = false;
   $("#close").onclick = () => ($("#drawer").hidden = true);
   $("#copyLink").onclick = () => copyText(link);
   $("#saveNote").onclick = async () => {
-    const n = $("#note").value; const res = await api("ob_admin_note", { code, email, token: r.token, note: n });
-    if (res.ok) { r.notes = n; toast("Saved"); } else toast(res.error || "Didn't save");
+    const t = $("#note").value.trim(); if (!t) return;
+    const line = fmtDate(new Date().toISOString()) + ": " + t.replace(/\s+/g, " ");
+    const n = (line + "\n" + (r.notes || "")).slice(0, 4000);
+    const res = await api("ob_admin_note", { code, email, token: r.token, note: n });
+    if (res.ok) { r.notes = n; toast("Saved"); openDrawer(r.token); } else toast(res.error || "Didn't save");
   };
 }
 $("#drawer").addEventListener("click", (e) => { if (e.target.id === "drawer") $("#drawer").hidden = true; });
