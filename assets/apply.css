@@ -292,3 +292,6 @@ textarea.input { resize: none; min-height: 96px; }
   .stats span { margin-top: 10px; }
   .hero-copy .stats-m { margin-top: 40px; }
 }
+.hero-eyebrow { white-space: nowrap; }
+.hero-eyebrow .dot { opacity: 0.6; margin: 0 -4px; }
+@media (max-width: 420px) { .hero-eyebrow { font-size: 12px; letter-spacing: 0.16em; gap: 10px; } .hero-eyebrow::before { width: 20px; } }
