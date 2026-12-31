@@ -51,6 +51,7 @@
   bigs.forEach((b) => io.observe(b));
 
   function startFlow() {
+    if (st.closed) { st.closed = false; save(); }
     $("#landing").hidden = true; $("#flow").hidden = false; window.scrollTo(0, 0);
     if (!st.result) { history.pushState({ s: i }, ""); render(); } else renderResult();
   }
@@ -59,7 +60,7 @@
     if (i > 0) { i--; st.i = i; save(); render(); history.pushState({ s: i }, ""); }
     else { $("#flow").hidden = true; $("#landing").hidden = false; }
   });
-  const home = () => { $("#flow").hidden = true; $("#landing").hidden = false; $("#xclose").hidden = true; window.scrollTo(0, 0); };
+  const home = () => { if (st.result) { st.closed = true; save(); } $("#flow").hidden = true; $("#landing").hidden = false; $("#xclose").hidden = true; window.scrollTo(0, 0); };
   const showX = () => { $("#back").style.visibility = "hidden"; $("#stepN").textContent = ""; $("#xclose").hidden = false; };
   $("#xclose").onclick = home;
   $("#back").onclick = () => {
@@ -210,5 +211,5 @@
       '<a class="btn-line" href="' + ics + '" download="meeting-with-parker.ics">Add to Apple Calendar</a>' +
       '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' + "</div>";
   }
-  if (st.result) { startFlow(); }   // after all helpers exist: a refresh on the booked screen used to crash here
+  if (st.result && !st.closed) { startFlow(); }   // closed with the X = stay on the home page after a refresh; after all helpers exist: a refresh on the booked screen used to crash here
 })();
