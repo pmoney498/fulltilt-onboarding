@@ -173,7 +173,7 @@ $("#copyApply").onclick = () => copyText(SITE_URL + "apply/?s=bio");
 document.querySelectorAll("#view button").forEach((b) => b.onclick = () => { view = b.dataset.v; render(); });
 
 function apState(a) {
-  if (a.booked) return ["Call " + new Date(a.booked).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), new Date(a.booked) < new Date() ? 0 : 2];
+  if (a.booked) return [(a.meet === "in_person" ? "In person " : "Virtual ") + new Date(a.booked).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), new Date(a.booked) < new Date() ? 0 : 2];
   if (a.status === "qualified") return ["Qualified, not booked. Text them.", 1];
   return [a.status === "not_fit" ? "Not a fit (under 18)" : "Not yet", 0];
 }
