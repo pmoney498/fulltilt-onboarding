@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full Tilt · Recruits</title>
+<meta name="theme-color" content="#0d1411">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FT Recruits">
+<link rel="manifest" href="hub.webmanifest">
+<link rel="icon" href="assets/img/icon-32.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap wide">
+  <header class="top"><img class="logo" src="assets/img/ft-logo.png" alt="Full Tilt Financial"><span class="meta" id="updated"></span></header>
+
+  <main id="login" hidden>
+    <section class="hero" style="max-width:420px">
+      <p class="eyebrow">Recruit hub</p>
+      <h1>Sign in.</h1>
+      <form id="lf" style="margin-top:36px">
+        <div class="field"><label class="lbl" for="hemail">Email</label><input class="input" id="hemail" type="email" autocomplete="username" inputmode="email"></div>
+        <div class="field"><label class="lbl" for="code">Hub code</label><input class="input" id="code" autocomplete="current-password" autocapitalize="characters"></div>
+        <button class="btn block">Open the hub</button>
+        <p class="err" id="lerr"></p>
+      </form>
+    </section>
+  </main>
+
+  <main id="hub" hidden>
+    <div class="hub-head">
+      <div><p class="eyebrow">Recruit hub</p><h1 style="font-size:44px">Recruits</h1></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn ghost sm" id="copySignup">Copy sign-up link</button>
+        <button class="btn ghost sm" id="refresh">Refresh</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="list"></div>
+  </main>
+</div>
+<div class="drawer" id="drawer" hidden><div class="panel" id="panel"></div></div>
+
+<script src="assets/content.js"></script>
+<script src="assets/common.js"></script>
+<script>
+let code = "", email = ""; try { code = localStorage.getItem("ft_hub") || ""; email = localStorage.getItem("ft_hub_email") || ""; } catch (e) {}
+let all = [], tab = "all";
+
+function flags(r) {
+  const f = [];
+  const cur = currentStage(r);
+  if (!r.steps.exam_booked && daysSince(r.created) >= HUB_RULES.examBookBy) f.push(["Exam not booked", 1]);
+  if (r.exam_date && new Date(r.exam_date + "T12:00:00") > addDays(r.created, HUB_RULES.examWithin) && !r.steps.exam_passed) f.push(["Exam past a week", 1]);
+  const stamps = Object.values(r.steps || {}).filter((x) => typeof x === "string").sort();
+  const lastMove = stamps[stamps.length - 1] || r.created;
+  if (cur && daysSince(lastMove) >= HUB_RULES.stalled) f.push(["Stalled " + daysSince(lastMove) + "d", 1]);
+  if (daysSince(r.last_visit) >= HUB_RULES.quiet) f.push(["Quiet " + daysSince(r.last_visit) + "d", 1]);
+  if (!cur) f.push(["Ready to sell", 0]);
+  return { list: f, lastMove };
+}
+function phaseOf(r) { const c = currentStage(r); return c ? c.phase : "Producing"; }
+function needsPush(r) { return flags(r).list.some((x) => x[1]); }
+
+async function load() {
+  const r = await api("ob_admin_list", { code, email });
+  if (!r.ok) { try { localStorage.removeItem("ft_hub"); } catch (e) {} code = ""; showLogin(r.error); return; }
+  all = r.recruits.map((x) => Object.assign(x, { steps: x.steps || {} }));
+  $("#login").hidden = true; $("#hub").hidden = false;
+  $("#updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  render();
+}
+function showLogin(msg) { $("#hub").hidden = true; $("#login").hidden = false; $("#lerr").textContent = msg || ""; if (email) $("#hemail").value = email; }
+
+function render() {
+  const push = all.filter(needsPush).length;
+  const rts = all.filter((r) => !currentStage(r)).length;
+  const lic = all.filter((r) => phaseOf(r) === "Licensing").length;
+  const appt = all.filter((r) => phaseOf(r) === "Getting appointed").length;
+  $("#stats").innerHTML = [["Recruits", all.length], ["Need a push", push, push ? "warn" : ""], ["Licensing", lic], ["Getting appointed", appt], ["Ready to sell", rts]]
+    .map((s) => '<div class="stat ' + (s[2] || "") + '"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>").join("");
+  const tabs = [["all", "All"], ["push", "Need a push"], ["Licensing", "Licensing"], ["Getting appointed", "Getting appointed"], ["Producing", "Producing"]];
+  $("#tabs").innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + "</button>").join("");
+  document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; render(); });
+  let rows = all.slice();
+  if (tab === "push") rows = rows.filter(needsPush);
+  else if (tab !== "all") rows = rows.filter((r) => phaseOf(r) === tab);
+  rows.sort((a, b) => (needsPush(b) - needsPush(a)) || (new Date(b.last_visit) - new Date(a.last_visit)));
+  if (!rows.length) { $("#list").innerHTML = '<p class="empty">' + (all.length ? "Nobody here." : "No recruits yet. Copy the sign-up link and send it after your next 1:1.") + "</p>"; return; }
+  $("#list").innerHTML = rows.map((r) => {
+    const c = currentStage(r), fl = flags(r), p = Math.round(progress(r) * 100);
+    return '<div class="r-row" data-open="' + r.token + '"><div><div class="r-name">' + esc(r.first + " " + r.last) + '</div><div class="r-sub">' + esc(r.state || "") + " · joined " + esc(fmtDate(r.created)) + "</div></div>" +
+      '<div class="r-stage"><div class="r-sub">' + esc(c ? c.label : "Ready to sell") + " · " + p + '%</div><div class="bar"><i style="width:' + p + '%"></i></div></div>' +
+      '<div class="r-visit r-sub">Seen ' + esc(ago(r.last_visit)) + "</div>" +
+      '<div class="flags">' + fl.list.map((x) => '<span class="flag' + (x[1] ? "" : " ok") + '">' + esc(x[0]) + "</span>").join("") + "</div></div>";
+  }).join("");
+  document.querySelectorAll("[data-open]").forEach((el) => el.onclick = () => openDrawer(el.dataset.open));
+}
+
+function openDrawer(tok) {
+  const r = all.find((x) => x.token === tok); if (!r) return;
+  const c = currentStage(r), link = SITE_URL + "path.html?k=" + r.token, e = r.everlife || {};
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><p class="eyebrow" style="margin:0">' + esc(c ? c.label : "Ready to sell") + '</p><button class="linkish" id="close">Close</button></div>';
+  h += '<h2 style="margin-top:16px">' + esc(r.first + " " + r.last) + "</h2>";
+  h += '<div style="display:flex;gap:10px;margin:18px 0;flex-wrap:wrap"><a class="btn sm" href="tel:+1' + esc(r.phone) + '">Call</a><a class="btn ghost sm" href="sms:+1' + esc(r.phone) + '">Text</a><a class="btn ghost sm" href="mailto:' + esc(r.email) + '">Email</a><button class="btn ghost sm" id="copyLink">Copy their link</button></div>';
+  h += '<dl class="kv"><dt>Phone</dt><dd>' + esc(r.phone.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")) + "</dd><dt>Email</dt><dd>" + esc(r.email) + "</dd><dt>Home state</dt><dd>" + esc(r.state) +
+    "</dd><dt>Joined</dt><dd>" + esc(fmtDate(r.created, true)) + "</dd><dt>Path</dt><dd>" + (r.path === "experienced" ? "Sold before" : "New to life insurance") + "</dd><dt>Exam</dt><dd>" + (r.exam_date ? esc(fmtDate(r.exam_date, true)) : "Not booked") +
+    "</dd><dt>Last visit</dt><dd>" + esc(ago(r.last_visit)) + " · " + (r.visits || 0) + " visits</dd><dt>Referred by</dt><dd>" + esc(r.referred || "") + "</dd>" +
+    (e.npn ? "<dt>NPN</dt><dd>" + esc(e.npn) + "</dd>" : "") + (e.legal_name ? "<dt>Legal name</dt><dd>" + esc(e.legal_name) + "</dd>" : "") +
+    (e.address ? "<dt>Address</dt><dd>" + esc([e.address, e.city, e.zip].filter(Boolean).join(", ")) + "</dd>" : "") +
+    (e.states && e.states.length ? "<dt>States</dt><dd>" + esc(r.state + " + " + e.states.join(", ")) + "</dd>" : "") + "</dl>";
+  h += '<p class="eyebrow" style="margin:28px 0 6px">Path</p><div class="timeline">';
+  STAGES.concat([GULAG]).forEach((st) => {
+    const steps = st.key === "gulag" ? st.steps : stepsFor(st, r.path);
+    steps.forEach((s) => {
+      const d = r.steps[s.key];
+      h += '<div class="' + (d ? "" : "pending") + '"><span>' + esc(st.label + ": " + s.title) + "</span><span>" + (d ? esc(fmtDate(d)) : "") + "</span></div>";
+    });
+  });
+  h += "</div>";
+  h += '<p class="eyebrow" style="margin:28px 0 10px">Notes</p><textarea class="input" id="note">' + esc(r.notes || "") + '</textarea><button class="btn sm" id="saveNote" style="margin-top:10px">Save note</button>';
+  $("#panel").innerHTML = h; $("#drawer").hidden = false;
+  $("#close").onclick = () => ($("#drawer").hidden = true);
+  $("#copyLink").onclick = () => copyText(link);
+  $("#saveNote").onclick = async () => {
+    const n = $("#note").value; const res = await api("ob_admin_note", { code, email, token: r.token, note: n });
+    if (res.ok) { r.notes = n; toast("Saved"); } else toast(res.error || "Didn't save");
+  };
+}
+$("#drawer").addEventListener("click", (e) => { if (e.target.id === "drawer") $("#drawer").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#drawer").hidden = true; });
+
+$("#lf").addEventListener("submit", (e) => {
+  e.preventDefault(); code = $("#code").value.trim().toUpperCase(); email = $("#hemail").value.trim().toLowerCase();
+  try { localStorage.setItem("ft_hub", code); localStorage.setItem("ft_hub_email", email); } catch (er) {} load();
+});
+$("#refresh").onclick = load;
+$("#copySignup").onclick = () => copyText(SITE_URL);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && code && !$("#hub").hidden) load(); });
+
+if (code) load(); else showLogin("");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
