@@ -246,3 +246,6 @@ textarea.input { resize: none; min-height: 96px; }
 @media (max-width: 620px) { .stats { grid-template-columns: 1fr; } }
 .stats-note { text-align: center; color: var(--muted); font-size: 16px; margin: 18px auto 0; }
 .stats-note span { color: var(--gold); font-weight: 700; }
+.logos-mid { margin-top: 64px; }
+.hero { padding-bottom: 8px; }
+.stats { margin-top: 28px; }
