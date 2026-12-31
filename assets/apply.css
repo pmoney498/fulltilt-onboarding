@@ -272,3 +272,23 @@ textarea.input { resize: none; min-height: 96px; }
 .stats .save { display: table; margin-top: 8px; white-space: nowrap; font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: 0.02em; color: var(--gold); background: rgba(212, 188, 132, 0.12); border: 1px solid rgba(212, 188, 132, 0.45); border-radius: 999px; padding: 4px 10px; }
 /* savings: no bubble, just gold text on its own line that reads with the caption (Parker 2026-12-31) */
 .stats .save { display: block; margin-top: 4px; padding: 0; background: none; border: 0; border-radius: 0; font-size: inherit; font-weight: 700; letter-spacing: 0; color: var(--gold); }
+
+/* top label + more breathing room (Parker 2026-12-31: "don't have everything so compressed") */
+.hero-eyebrow { display: flex; align-items: center; gap: 12px; font: 700 13px/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); margin: 0 0 22px; }
+.hero-eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--gold); opacity: 0.7; }
+.hero { padding: 56px 0 48px; }
+.hero h1 { margin-bottom: 36px; }
+.hero-grid { gap: 48px; }
+.block { padding-top: 96px; }
+.block h2 { margin-bottom: 34px; }
+.card { padding: 28px; }
+.lines li { padding: 11px 0; }
+.hc-list li { padding: 16px 0; }
+.stats div { padding: 26px 24px; }
+.stats span { line-height: 1.55; }
+@media (max-width: 620px) {
+  /* stack number over caption so captions get full width instead of wrapping in a narrow column */
+  .stats div { display: block; padding: 26px 24px; }
+  .stats span { margin-top: 10px; }
+  .hero-copy .stats-m { margin-top: 40px; }
+}
