@@ -225,3 +225,8 @@ textarea.input { border: 1px solid var(--line-strong); padding: 12px; font-size:
 @media (max-width: 380px) { .brand .name { font-size: 13px; letter-spacing: 0.08em; } .brand .mark { height: 30px; } }
 
 @media (max-width: 560px) { header.top .meta { display: none; } }
+
+@media (max-width: 560px) {
+  header.top { justify-content: center; }
+  .brand { justify-content: center; }
+}
