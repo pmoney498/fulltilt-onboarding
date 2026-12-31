@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Full Tilt Financial · Start</title>
+<meta name="description" content="Your path from licensing to your first deals.">
+<meta name="theme-color" content="#0d1411">
+<meta property="og:title" content="Full Tilt Financial">
+<meta property="og:description" content="Your path from licensing to your first deals.">
+<meta property="og:image" content="assets/img/icon-512.png">
+<link rel="icon" href="assets/img/icon-32.png">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><img class="logo" src="assets/img/ft-logo.png" alt="Full Tilt Financial"></header>
+
+  <main id="join">
+    <section class="hero">
+      <p class="eyebrow">Your path</p>
+      <h1>From first lesson to first close.</h1>
+      <p class="lede">Licensing, contracting, and your first deals, laid out one step at a time.</p>
+    </section>
+    <hr class="line">
+    <form id="f" novalidate style="padding-top:36px">
+      <div class="row2">
+        <div class="field"><label class="lbl" for="first">First name</label><input class="input" id="first" autocomplete="given-name" required></div>
+        <div class="field"><label class="lbl" for="last">Last name</label><input class="input" id="last" autocomplete="family-name" required></div>
+      </div>
+      <div class="field"><label class="lbl" for="phone">Phone</label><input class="input" id="phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+      <div class="field"><label class="lbl" for="email">Email</label><input class="input" id="email" type="email" inputmode="email" autocomplete="email" required></div>
+      <div class="field"><label class="lbl" for="state">Home state</label><select class="input" id="state" required><option value="">Select</option></select></div>
+      <div class="field">
+        <label class="lbl">Have you sold life insurance before?</label>
+        <div class="seg" id="lic"><button type="button" data-v="no" aria-pressed="true">No</button><button type="button" data-v="yes" aria-pressed="false">Yes</button></div>
+      </div>
+      <div class="field"><label class="lbl" for="ref">Who brought you in? <span class="muted">(optional)</span></label><input class="input" id="ref"></div>
+      <button class="btn block" id="go" type="submit">Start my path</button>
+      <p class="err" id="err" role="alert"></p>
+      <p style="margin-top:8px"><button type="button" class="linkish" id="showFind">Already signed up? Find my link</button></p>
+    </form>
+
+    <form id="find" novalidate hidden style="padding-top:36px">
+      <h3 style="margin-bottom:22px">Find your link</h3>
+      <div class="field"><label class="lbl" for="fphone">Phone</label><input class="input" id="fphone" type="tel" inputmode="tel" autocomplete="tel"></div>
+      <div class="field"><label class="lbl" for="femail">Email</label><input class="input" id="femail" type="email" inputmode="email" autocomplete="email"></div>
+      <button class="btn block" type="submit">Find my link</button>
+      <p class="err" id="ferr" role="alert"></p>
+      <p style="margin-top:8px"><button type="button" class="linkish" id="showJoin">Back to sign up</button></p>
+    </form>
+  </main>
+
+  <main id="done" hidden>
+    <section class="hero">
+      <p class="eyebrow">You're in</p>
+      <h1 id="hi">Welcome.</h1>
+      <p class="lede">This is your link. Every step you finish saves here, so keep it one tap away.</p>
+    </section>
+    <div class="copybox"><code id="mylink"></code><button class="btn ghost sm" id="copy" type="button">Copy</button></div>
+    <div style="padding:30px 0 10px">
+      <p class="eyebrow" style="margin-bottom:12px">Put it on your home screen</p>
+      <p class="muted" style="margin:0 0 6px">iPhone: open the link in Safari, tap Share, then Add to Home Screen.</p>
+      <p class="muted" style="margin:0">Android: open it in Chrome, tap the menu, then Add to Home screen.</p>
+    </div>
+    <a class="btn block" id="open" href="#" style="margin-top:26px">Open my path</a>
+  </main>
+
+  <footer class="foot"><span>Full Tilt Financial</span><span class="powered"><img src="assets/img/everlife-sage.png" alt="">Powered by EverLife</span></footer>
+</div>
+<script src="assets/content.js"></script>
+<script src="assets/common.js"></script>
+<script>
+  const sel = $("#state");
+  US_STATES.forEach((s) => { const o = document.createElement("option"); o.value = s; o.textContent = s; sel.appendChild(o); });
+  let licensed = "no";
+  document.querySelectorAll("#lic button").forEach((b) => b.addEventListener("click", () => {
+    licensed = b.dataset.v;
+    document.querySelectorAll("#lic button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  }));
+  $("#showFind").onclick = () => { $("#f").hidden = true; $("#find").hidden = false; };
+  $("#showJoin").onclick = () => { $("#find").hidden = true; $("#f").hidden = false; };
+
+  function showDone(token, first) {
+    const link = SITE_URL + "path.html?k=" + token;
+    try { localStorage.setItem("ft_token", token); } catch (e) {}
+    $("#join").hidden = true; $("#done").hidden = false;
+    $("#hi").textContent = first ? "Welcome, " + first + "." : "Welcome back.";
+    $("#mylink").textContent = link;
+    $("#open").href = "path.html?k=" + token;
+    $("#copy").onclick = () => copyText(link);
+    window.scrollTo(0, 0);
+  }
+
+  $("#f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = (id) => $("#" + id).value.trim();
+    const err = $("#err"); err.textContent = "";
+    if (!v("first") || !v("last")) return (err.textContent = "Enter your first and last name.");
+    if (v("phone").replace(/\D/g, "").length < 10) return (err.textContent = "Enter a valid phone number.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return (err.textContent = "Enter a valid email.");
+    if (!v("state")) return (err.textContent = "Select your home state.");
+    const btn = $("#go"); btn.disabled = true; btn.textContent = "One moment";
+    const r = await api("ob_join", { first: v("first"), last: v("last"), phone: v("phone"), email: v("email"), state: v("state"), licensed, referred: v("ref") });
+    btn.disabled = false; btn.textContent = "Start my path";
+    if (!r.ok) return (err.textContent = r.error || "Something went wrong.");
+    showDone(r.token, r.existing ? "" : v("first"));
+  });
+
+  $("#find").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("#ferr"); err.textContent = "";
+    const r = await api("ob_find", { phone: $("#fphone").value, email: $("#femail").value });
+    if (!r.ok) return (err.textContent = r.error);
+    showDone(r.token, "");
+  });
+</script>
+</body>
+</html>
