@@ -156,17 +156,22 @@
     const day = pickedDay || st.pickDay || days[0].toDateString();
     const sameTz = new Date().toLocaleTimeString("en-US", { timeZone: "America/Denver", hour: "numeric" }) === new Date().toLocaleTimeString("en-US", { hour: "numeric" });
     const fit = st.result.status === "qualified";
-    let h = '<div class="q"><p class="eyebrow">Last step · book your call</p><h2>' + (fit ? "You look like a fit, " : "Thanks, ") + first + '.</h2><p class="hint">Pick a time for a 20-minute call. I\'ll call you.</p>';
+    const ut = (st.state || "") === "UT";
+    if (!st.meet) st.meet = ut ? "in_person" : "virtual";
+    let h = '<div class="q"><p class="eyebrow">Last step · book a time</p><h2>' + (fit ? "You look like a fit, " : "Thanks, ") + first + '.</h2><p class="hint">Pick how and when we meet. About 20 minutes.</p>';
+    h += '<div class="meetpick">' + (ut ? '<button type="button" data-meet="in_person" aria-pressed="' + (st.meet === "in_person") + '">In person<small>Our Utah office</small></button>' : "") +
+      '<button type="button" data-meet="virtual" aria-pressed="' + (st.meet === "virtual") + '"' + (ut ? "" : ' style="grid-column:1/-1"') + '>Virtual<small>Phone or video</small></button></div>';
     h += '<div class="slot-days">' + days.map((d) => '<button class="day" type="button" data-day="' + d.toDateString() + '" aria-pressed="' + (d.toDateString() === day) + '"><b>' + fmtDay(d) + "</b><small>" + fmtMD(d) + "</small></button>").join("") + "</div>";
     h += '<div class="times">' + slots.filter((d) => d.toDateString() === day).map((d) => '<button class="time" type="button" data-t="' + d.toISOString() + '" aria-pressed="' + (st.pickT === d.toISOString()) + '">' + fmtT(d) + "</button>").join("") + "</div>";
     h += '<p class="tznote">' + (sameTz ? "Times in Mountain Time." : "Times in your time zone (" + esc(tzName.replace(/_/g, " ")) + ").") + "</p>";
     h += '<button class="btn-gold big cont" id="book"' + (st.pickT ? "" : " disabled") + '>Book my call</button><p class="err" id="err" role="alert"></p></div>';
     $("#screen").innerHTML = h;
+    document.querySelectorAll("[data-meet]").forEach((b) => b.onclick = () => { st.meet = b.dataset.meet; save(); renderSlots(day); });
     document.querySelectorAll(".day").forEach((b) => b.onclick = () => { st.pickDay = b.dataset.day; st.pickT = ""; save(); renderSlots(b.dataset.day); });
     document.querySelectorAll(".time").forEach((b) => b.onclick = () => { st.pickT = b.dataset.t; save(); renderSlots(day); });
     $("#book").onclick = async () => {
       const btn = $("#book"); btn.disabled = true; btn.textContent = "Booking";
-      const r = await api("ap_book", { id: st.result.id, start: st.pickT });
+      const r = await api("ap_book", { id: st.result.id, start: st.pickT, meet: st.meet });
       if (!r.ok) {
         if (r.slots) { st.result.slots = r.slots; st.pickT = ""; save(); renderSlots(); }
         $("#err").textContent = r.error || "Couldn't book that time. Try another."; btn.textContent = "Book my call"; return;
@@ -179,7 +184,8 @@
     $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "hidden";
     const end = new Date(d.getTime() + 20 * 60000);
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-    const title = "Call with Parker Marquis (Full Tilt)", det = "Parker calls you from (801) 557-7501.";
+    const inp = st.meet === "in_person";
+    const title = (inp ? "Meeting" : "Call") + " with Parker Marquis (Full Tilt)", det = inp ? "In person at the Full Tilt office in Utah. Parker texts you the address." : "Parker calls you from (801) 557-7501.";
     const gcal = "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent(title) + "&dates=" + z(d) + "/" + z(end) + "&details=" + encodeURIComponent(det);
     const ics = "data:text/calendar;charset=utf-8," + encodeURIComponent(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Full Tilt//Apply//EN", "BEGIN:VEVENT",
       "UID:" + z(d) + "-ft@fulltilt", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(end), "SUMMARY:" + title, "DESCRIPTION:" + det, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
@@ -188,8 +194,8 @@
     const ck = '<svg><use href="#i-check"/></svg>';
     $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
       '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + '</b><b class="t">' + fmtT(d) + (fmtT(d) !== fmtMT(d) ? ' <small>(' + fmtMT(d) + " MT)</small>" : "") + "</b><span>" +
-      'I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(801) 557-7501</span>.</span></div>' +
-      '<p class="plain">What to expect</p><ul class="lines"><li>' + ck + '<span>20 minutes. I learn about you, you learn how this works.</span></li><li>' + ck + '<span>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</span></li><li>' + ck + '<span>Have one question ready that you want answered.</span></li></ul>' +
+      (inp ? "In person at our Utah office. I\'ll text you the address." : 'Virtual. I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(801) 557-7501</span>.') + "</span></div>" +
+      '<p class="plain">What to expect</p><ul class="lines"><li>' + ck + '<span>About 20 minutes. I learn about you, you learn how this works.</span></li><li>' + ck + '<span>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</span></li><li>' + ck + '<span>Have one question ready that you want answered.</span></li></ul>' +
       '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
       '<a class="btn-line" href="' + ics + '" download="call-with-parker.ics">Add to Apple Calendar</a>' +
       '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
