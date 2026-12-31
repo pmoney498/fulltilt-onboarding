@@ -78,3 +78,15 @@ details p { margin: 0 0 16px; color: var(--muted); max-width: 56ch; }
 .flow-top { display: grid; grid-template-columns: 1fr auto 1fr; }
 .flow-top .step-n { justify-self: end; }
 .flow-top .back { justify-self: start; }
+
+/* quality-bar review fixes (2026-12-31) */
+.q .field { margin: 0 0 26px; }
+.q label.lbl { margin-bottom: 4px; }
+.q textarea.input { resize: none; min-height: 96px; }
+.tznote, .q .small.muted, .micro { color: var(--muted); }
+.headshot { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; filter: grayscale(0.25); border: 1px solid var(--line-strong); margin: 0 0 18px; }
+@media (min-width: 720px) {
+  .ap-hero .btn, .ap-sec.last .btn { max-width: 340px; }
+  .ap-hero .micro, .ap-sec.last .micro { text-align: left; }
+  .ap-hero h1 { font-size: clamp(42px, 10vw, 76px); }
+}
