@@ -309,3 +309,7 @@ textarea.input { resize: none; min-height: 96px; }
 .xclose svg { width: 20px; height: 20px; }
 .xclose[hidden] { display: none; }
 .lines li span b { font-weight: 600; }
+
+/* longer headline (Parker 2026-12-31): smaller so it holds 4-5 lines on a phone */
+.hero h1 { font-size: clamp(38px, 10vw, 76px); line-height: 0.96; }
+.hero h1 .accent-i { text-transform: none; font-size: 1.04em; line-height: 0.9; }
