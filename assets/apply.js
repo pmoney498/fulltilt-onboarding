@@ -18,9 +18,8 @@
       ["school", "I'm in school", ""],
       ["none", "I'm not in sales right now", ""]] },
     // Every question after Q1 follows the answer to Q1 (Parker 2026-12-31: a student must never be asked how long they've sold).
-    { key: "years", title: (a) => SELLS(a) ? "How long have you been selling?" : "Have you ever sold anything?",
-      hint: (a) => SELLS(a) ? "" : "A job, a side hustle, a fundraiser. Anything counts. Never sold is fine too.", opts: [
-      ["never", "Not yet", "", (a) => !SELLS(a)], ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""]] },
+    { key: "years", skipIf: (a) => !SELLS(a), title: "How long have you been selling?", opts: [   // only asked of people in sales now (Parker 2026-12-31)
+      ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""]] },
     { key: "why", title: "Why now?", opts: [
       ["own", "I want something I own", ""],
       ["seasonal", "I'm done with seasonal work", "", (a) => a.role === "d2d"],
@@ -129,7 +128,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return (err.textContent = "Enter a valid email.");
     if (!st.adult) return (err.textContent = "You need to be 18 or older to apply.");
     const go = $("#go"); go.disabled = true; go.textContent = "One moment";
-    const r = await api("ap_submit", { answers: { role: st.role, years: st.years, why: st.why, commit: st.commit },
+    const r = await api("ap_submit", { answers: { role: st.role, years: SELLS(st) ? st.years : "", why: st.why, commit: st.commit },
       why_text: st.why_text || "", state: st.state, first: v("first"), last: v("last"), phone: v("phone"), email: v("email"),
       adult: !!st.adult, sms_ok: !!st.sms_ok, source: SRC });
     go.disabled = false; go.textContent = "Continue to booking";
