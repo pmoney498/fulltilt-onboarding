@@ -34,7 +34,6 @@
     { key: "contact", title: "Where should I reach you?", hint: "I'll text you personally about your application.", type: "contact" },
   ];
   const BOOK_TXT = () => st.meet === "in_person" ? "Book my in-person meeting" : "Book my virtual meeting";   // follows the box they tap
-  const PROG = [0.14, 0.27, 0.38, 0.48, 0.57, 0.65, 0.72, 0.8, 0.86];   // fast, then slow (feels short)
   const live = () => QS.filter((q) => !(q.skipIf && q.skipIf(st)));
   let i = Math.min(st.i || 0, QS.length - 1);
 
@@ -73,7 +72,7 @@
   function render() {
     const L = live(); if (i > L.length - 1) i = L.length - 1;
     const q = L[i];
-    $("#rail").style.width = Math.round(PROG[i] * 100) + "%";
+    $("#rail").style.width = Math.round((i + 1) / (L.length + 1) * 100) + "%";   // the real step, matches the counter
     $("#stepN").textContent = "Step " + (i + 1) + " of " + (L.length + 1);
     $("#back").style.visibility = "visible";
     const title = val(q.title), hint = val(q.hint);
@@ -81,7 +80,7 @@
     if (q.opts) {
       const shown = q.opts.filter((o) => !o[3] || o[3](st));
       if (st[q.key] && !shown.some((o) => o[0] === st[q.key])) { delete st[q.key]; save(); }
-      h += '<div class="opts">' + shown.map((o, n) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><span class="k">' + "ABCDEF"[n] + "</span><span><b>" + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="tick"></span></button>').join("") + "</div>";
+      h += '<div class="opts">' + shown.map((o, n) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><span><b>' + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="tick"></span></button>').join("") + "</div>";
       if (q.text) h += '<div class="field cont" id="why_wrap"' + (st[q.key] ? "" : " hidden") + '><label class="lbl" for="why_text">' + esc(q.text) + '</label><textarea class="input" id="why_text" maxlength="240" rows="3" style="min-height:84px">' + esc(st.why_text || "") + '</textarea></div><button class="btn-gold big cont" id="go"' + (st[q.key] ? "" : " hidden") + ">Continue</button>";
     } else if (q.type === "state") {
       h += '<div class="field"><label class="lbl" for="state">State</label><select class="input" id="state"><option value="">Select your state</option>' +
