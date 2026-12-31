@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Full Tilt">
 <meta name="robots" content="noindex">
+<meta name="description" content="Your Full Tilt path, step by step.">
 <link rel="icon" href="assets/img/icon-32.png">
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,8 +60,8 @@ function render() {
   const n = nextStep(rec);
   let h = "";
   if (n) {
-    h += '<section class="hero" style="padding-bottom:28px"><p class="eyebrow">Next up</p><h1>' + esc(rec.first) + ", here's your next move.</h1></section>";
-    h += '<section class="next"><p class="stage">' + esc(n.stage.label) + '</p><h2>' + esc(n.step.title) + '</h2>' +
+    const idx = STAGES.indexOf(n.stage) + 1;
+    h += '<section class="next" style="padding-top:56px"><p class="hello">Hi ' + esc(rec.first) + '. Your next move:</p><p class="eyebrow">Stage ' + idx + " of " + STAGES.length + " · " + esc(n.stage.label) + '</p><h1>' + esc(n.step.title) + '</h1>' +
       (n.step.body ? '<p>' + esc(n.step.body) + '</p>' : '<p></p>') + '<div class="actions">' + nextActions(n) + '</div></section>';
   } else {
     h += '<section class="hero"><p class="eyebrow">Done</p><h1>You made it, ' + esc(rec.first) + '.</h1><p class="lede">Every step is checked off. Now go rip.</p></section>';
@@ -70,13 +71,15 @@ function render() {
     h += '<div class="countdown"><span class="muted">Exam ' + esc(fmtDate(rec.exam_date)) + '</span><span><b>' +
       (dleft > 0 ? dleft : 0) + '</b> <span class="muted">' + (dleft === 1 ? "day" : "days") + ' to go</span></span></div>';
   }
+  const gDone = GULAG.steps.filter((s) => rec.steps[s.key]).length;
+  if (gDone < GULAG.steps.length) h += '<div class="side-note"><span>Alongside licensing: the Gulag, where you learn the phones.</span><button data-jump="gulag">' + (gDone ? gDone + " of " + GULAG.steps.length : "View") + "</button></div>";
   let num = 0;
   ["Licensing", "Getting appointed", "Producing"].forEach((ph) => {
     h += '<div class="phase"><p class="eyebrow">' + ph + '</p>';
     STAGES.filter((s) => s.phase === ph).forEach((st) => { num++; h += stageRow(st, num); });
     h += "</div>";
   });
-  h += '<div class="phase"><p class="eyebrow">Alongside</p>' + stageRow(GULAG, "FT", true) + "</div>";
+  h += '<div class="phase"><p class="eyebrow">Alongside</p>' + stageRow(GULAG, "", true) + "</div>";
   $("#app").innerHTML = h;
   wire();
 }
@@ -122,7 +125,7 @@ function tool(s) {
     const dl = deadline();
     const late = rec.exam_date && new Date(rec.exam_date + "T12:00:00") > dl;
     return '<label class="lbl" for="examDate">Exam date</label><input class="input" type="date" id="examDate" min="' + ymd(new Date()) + '" value="' + esc(rec.exam_date || "") + '">' +
-      '<p class="b" style="margin-top:8px">Book by ' + esc(fmtDate(dl.toISOString())) + ".</p>" +
+      (rec.exam_date ? "" : '<p class="b" style="margin-top:8px">Book by ' + esc(fmtDate(dl.toISOString())) + ".</p>") +
       (late ? '<p class="err">That date is past one week. Pick the earliest date your state allows.</p>' : "");
   }
   if (s.tool === "everlife_form") {
