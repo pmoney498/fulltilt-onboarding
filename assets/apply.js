@@ -29,19 +29,13 @@
       ["career", "I want a real career while I'm young", "", (a) => a.role === "school"],
       ["fresh", "I'm ready for something new", "", (a) => a.role === "none"],
       ["exploring", "Just exploring", ""]], text: "Anything you want me to know? (optional)" },
-    { key: "license", skipIf: (a) => a.role === "agent", title: "Are you licensed to sell life insurance?", opts: [
-      ["licensed", "Yes, I'm licensed", ""], ["willing", "Not yet, but I'm ready to get licensed", ""], ["unsure", "I'm not sure I want to get licensed", ""]] },
-    { key: "commit", title: "When could you start full time?",
-      hint: (a) => a.role === "d2d" ? "In season right now? That's fine. Plenty of people start when their season ends." : a.role === "school" ? "Still in classes? That's fine. Plenty of people start when the semester ends." : "", opts: [
-      ["now", "Now", ""], ["30d", "Within 30 days", ""],
-      ["season", "When my season ends", "", (a) => a.role === "d2d"],
-      ["season", "When my semester ends", "", (a) => a.role === "school"],
-      ["part", "I only want part time", ""]] },
+    { key: "commit", title: "When could you start?", opts: [
+      ["now", "Now", ""], ["30d", "Within 30 days", ""], ["part", "I only want part time", ""]] },
     { key: "state", title: "Where are you based?", hint: "Utah folks can work from our office. Anywhere else works by phone.", type: "state" },
     { key: "contact", title: "Where should I reach you?", hint: "I'll text you personally about your application.", type: "contact" },
   ];
   const PROG = [0.14, 0.27, 0.38, 0.48, 0.57, 0.65, 0.72, 0.8, 0.86];   // fast, then slow (feels short)
-  const live = () => QS.filter((q) => !(q.skipIf && q.skipIf(st)));   // licensed agents skip the license question
+  const live = () => QS.filter((q) => !(q.skipIf && q.skipIf(st)));
   let i = Math.min(st.i || 0, QS.length - 1);
 
   // ---------- landing ----------
@@ -134,7 +128,7 @@
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return (err.textContent = "Enter a valid email.");
     if (!st.adult) return (err.textContent = "You need to be 18 or older to apply.");
     const go = $("#go"); go.disabled = true; go.textContent = "One moment";
-    const r = await api("ap_submit", { answers: { role: st.role, years: st.years, why: st.why, license: st.role === "agent" ? "licensed" : st.license, commit: st.commit },
+    const r = await api("ap_submit", { answers: { role: st.role, years: st.years, why: st.why, commit: st.commit },
       why_text: st.why_text || "", state: st.state, first: v("first"), last: v("last"), phone: v("phone"), email: v("email"),
       adult: !!st.adult, sms_ok: !!st.sms_ok, source: SRC });
     go.disabled = false; go.textContent = "Continue to booking";
