@@ -25,10 +25,10 @@ const NONRES_COUNT = 7;          // home state + 7 = 8 states total
 const STAGES = [
   {
     key: "exam", label: "Book your exam", phase: "Licensing",
-    intro: "Lock in your test date before you open a single lesson. A date on the calendar is what makes the next week of studying count.",
+    intro: "Book your test date first. Then study toward it.",
     steps: [
       { key: "exam_lookup", title: "Find your state's exam", body: "Open XCEL, go to State Requirements, and pick your state. It shows the testing company and how to schedule.", link: { href: XCEL.url, label: "Open XCEL" } },
-      { key: "exam_booked", title: "Book it for one week out", body: "Schedule your exam for no later than one week from the day we met. Save the confirmation email.", tool: "exam_date" },
+      { key: "exam_booked", title: "Book it for one week out", body: "Schedule it no later than one week after you sign up. Save the confirmation email.", tool: "exam_date" },
     ],
     note: "Some states require the course to be finished before you can schedule or sit for the exam. If yours does, XCEL's State Requirements page will say so; book the earliest date it allows.",
   },
@@ -121,7 +121,7 @@ const GULAG = {
   key: "gulag", label: "The Gulag",
   intro: "Runs alongside your licensing from day one. You learn the phones by setting appointments for the team.",
   steps: [
-    { key: "g_excel", title: "Excel training and test", body: "Finish the training and pass the test." },
+    { key: "g_excel", title: "Excel training and test", body: "Full Tilt's phone training, separate from your XCEL licensing course. Finish it and pass the test." },
     { key: "g_setting", title: "Set appointments", body: "Start setting appointments in the Gulag." },
     { key: "g_first", title: "First set closed", body: "When one of your sets closes, request your carriers." },
     { key: "g_carriers", title: "Carriers in", body: "Your carrier contracts are back." },
