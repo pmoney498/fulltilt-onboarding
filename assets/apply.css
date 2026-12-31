@@ -417,3 +417,5 @@ body { overflow-x: hidden; }
   .stats { column-gap: 32px; }
   .stats .stat-earn { padding-bottom: 18px; }
 }
+.band { isolation: isolate; }
+.faq details p { padding-right: 0; }
