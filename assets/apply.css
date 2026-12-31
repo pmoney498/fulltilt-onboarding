@@ -295,3 +295,10 @@ textarea.input { resize: none; min-height: 96px; }
 .hero-eyebrow { white-space: nowrap; }
 .hero-eyebrow .dot { opacity: 0.6; margin: 0 -4px; }
 @media (max-width: 420px) { .hero-eyebrow { font-size: 12px; letter-spacing: 0.16em; gap: 10px; } .hero-eyebrow::before { width: 20px; } }
+
+/* pain cards + four-up "what you get" (tips from a reference funnel, 2026-12-31) */
+.fit.pain .card.no { background: linear-gradient(180deg, var(--panel-2), var(--panel)); }
+.fit.pain h3 { margin-top: 0; }
+.steps.four .card.step h3 { margin-top: 0; }
+@media (min-width: 860px) { .fit.pain { grid-template-columns: repeat(3, 1fr); } .steps.four { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1100px) { .steps.four { grid-template-columns: repeat(4, 1fr); } }
