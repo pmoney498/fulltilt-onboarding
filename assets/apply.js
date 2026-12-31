@@ -34,9 +34,16 @@
 
   // ---------- landing ----------
   document.querySelectorAll(".start").forEach((b) => b.addEventListener("click", startFlow));
-  const sticky = $("#sticky"), hero = $(".ap-hero .start");
-  const io = new IntersectionObserver((en) => sticky.classList.toggle("show", !en[0].isIntersecting && en[0].boundingClientRect.top < 0));
-  io.observe(hero);
+  // the sticky CTA shows only when no other big Apply button is on screen and the hero is behind us
+  const sticky = $("#sticky"), seen = new Set();
+  const bigs = [...document.querySelectorAll("#landing .btn-gold.big.start")].filter((b) => !sticky.contains(b));
+  const heroBtn = bigs[0];
+  const io = new IntersectionObserver((en) => {
+    en.forEach((e) => e.isIntersecting ? seen.add(e.target) : seen.delete(e.target));
+    const past = heroBtn.getBoundingClientRect().top < 0;
+    sticky.classList.toggle("show", past && seen.size === 0);
+  });
+  bigs.forEach((b) => io.observe(b));
   if (st.result) { startFlow(); }
 
   function startFlow() {
@@ -59,18 +66,18 @@
     const L = live(); if (i > L.length - 1) i = L.length - 1;
     const q = L[i];
     $("#rail").style.width = Math.round(PROG[i] * 100) + "%";
-    $("#stepN").textContent = i < L.length - 1 ? "Step " + (i + 1) + " of " + (L.length - 1) : "Last step";
+    $("#stepN").textContent = "Step " + (i + 1) + " of " + (L.length + 1);
     $("#back").style.visibility = "visible";
     let h = '<div class="q"><h2>' + esc(q.title) + "</h2>" + (q.hint ? '<p class="hint">' + esc(q.hint) + "</p>" : "");
     if (q.opts) {
       const shown = q.opts.filter((o) => o[3] !== "noneOnly" || st.role === "none");
       if (st[q.key] && !shown.some((o) => o[0] === st[q.key])) { delete st[q.key]; save(); }
-      h += '<div class="opts">' + shown.map((o) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><b>' + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + "</button>").join("") + "</div>";
-      if (q.text) h += '<div class="field cont" id="why_wrap"' + (st[q.key] ? "" : " hidden") + '><label class="lbl" for="why_text">' + esc(q.text) + '</label><textarea class="input" id="why_text" maxlength="240" rows="3" style="min-height:84px">' + esc(st.why_text || "") + '</textarea></div><button class="btn block cont" id="go"' + (st[q.key] ? "" : " hidden") + ">Continue</button>";
+      h += '<div class="opts">' + shown.map((o, n) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><span class="k">' + "ABCDEF"[n] + "</span><span><b>" + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="tick"></span></button>').join("") + "</div>";
+      if (q.text) h += '<div class="field cont" id="why_wrap"' + (st[q.key] ? "" : " hidden") + '><label class="lbl" for="why_text">' + esc(q.text) + '</label><textarea class="input" id="why_text" maxlength="240" rows="3" style="min-height:84px">' + esc(st.why_text || "") + '</textarea></div><button class="btn-gold big cont" id="go"' + (st[q.key] ? "" : " hidden") + ">Continue</button>";
     } else if (q.type === "state") {
       h += '<div class="field"><label class="lbl" for="state">State</label><select class="input" id="state"><option value="">Select your state</option>' +
         ["UT"].concat(US_STATES.filter((s) => s !== "UT")).map((s) => '<option value="' + s + '"' + (st.state === s ? " selected" : "") + ">" + s + "</option>").join("") +
-        '</select></div><button class="btn block cont" id="go">Continue</button><p class="err" id="err"></p>';
+        '</select></div><button class="btn-gold big cont" id="go">Continue</button><p class="err" id="err"></p>';
     } else if (q.type === "contact") {
       const v = (k) => esc(st[k] || "");
       h += '<div class="row2"><div class="field"><label class="lbl" for="first">First name</label><input class="input" id="first" autocomplete="given-name" placeholder="First" value="' + v("first") + '"></div>' +
@@ -79,7 +86,7 @@
         '<div class="field"><label class="lbl" for="email">Email</label><input class="input" id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="you@email.com" value="' + v("email") + '"></div>' +
         '<label class="checkrow"><button type="button" class="check" role="checkbox" id="adult" aria-checked="' + !!st.adult + '"></button><span>I\'m 18 or older.</span></label>' +
         '<label class="checkrow"><button type="button" class="check" role="checkbox" id="sms" aria-checked="' + !!st.sms_ok + '"></button><span>Parker Marquis can call and text me at this number about my application. Consent isn\'t required to apply. Message and data rates may apply. Reply STOP to opt out. <a href="../privacy.html" target="_blank" rel="noopener">Privacy</a></span></label>' +
-        '<button class="btn block cont" id="go">Submit application</button><p class="err" id="err" role="alert"></p>';
+        '<button class="btn-gold big cont" id="go">Continue to booking</button><p class="err" id="err" role="alert"></p>';
     }
     $("#screen").innerHTML = h + "</div>";
     wire(q);
@@ -113,11 +120,11 @@
     if (v("phone").replace(/\D/g, "").length < 10) return (err.textContent = "Enter a valid mobile number.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v("email"))) return (err.textContent = "Enter a valid email.");
     if (!st.adult) return (err.textContent = "You need to be 18 or older to apply.");
-    const go = $("#go"); go.disabled = true; go.textContent = "Sending";
+    const go = $("#go"); go.disabled = true; go.textContent = "One moment";
     const r = await api("ap_submit", { answers: { role: st.role, years: st.years, rank: st.rank, why: st.why, license: st.role === "agent" ? "licensed" : st.license, commit: st.commit },
       why_text: st.why_text || "", state: st.state, first: v("first"), last: v("last"), phone: v("phone"), email: v("email"),
       adult: !!st.adult, sms_ok: !!st.sms_ok, source: SRC });
-    go.disabled = false; go.textContent = "Submit application";
+    go.disabled = false; go.textContent = "Continue to booking";
     if (!r.ok) { err.textContent = r.error || "Something went wrong. Try again."; return; }
     st.result = { id: r.id, status: r.status, booked: r.booked, slots: r.slots || [] }; save();
     renderResult();
@@ -132,33 +139,28 @@
 
   function renderResult() {
     const r = st.result;
-    $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "hidden";
+    $("#rail").style.width = r.booked ? "100%" : "94%";
+    $("#stepN").textContent = r.booked ? "" : "Last step"; $("#back").style.visibility = "hidden";
     if (r.booked) return renderBooked(new Date(r.booked));
-    if (r.status === "qualified") return renderSlots();
-    const first = esc(st.first || "");
-    $("#screen").innerHTML = '<div class="q"><h2>Thanks, ' + first + ".</h2>" +
-      '<p class="hint">Based on your answers, a call isn\'t the next step yet. I\'ll still read this' + (st.sms_ok ? ", and I may text you." : ".") + "</p>" +
-      '<ul class="lines" style="margin-top:20px"><li>This works best for people who sell for a living, get licensed, and can work it full time.</li><li>If your situation changes, update your answers anytime. Nothing starts over.</li></ul>' +
-      '<div class="btn-row"><button class="btn ghost block" id="redo" type="button">Change my answers</button><a class="btn ghost block" href="https://instagram.com/fulltiltparker" target="_blank" rel="noopener">Follow along on Instagram</a></div>' +
-      '<p class="small muted" style="margin-top:26px">Independent agent opportunity. Commission-based, not a salaried position.</p></div>';
-    $("#redo").onclick = () => { delete st.result; i = 0; st.i = 0; save(); render(); };
+    return renderSlots();
   }
 
   function renderSlots(pickedDay) {
     const slots = (st.result.slots || []).map((s) => new Date(s));
     const first = esc(st.first || "");
     if (!slots.length) {
-      $("#screen").innerHTML = '<div class="q"><h2>You\'re a fit, ' + first + ".</h2><p class=\"hint\">My calendar is full for the next few days. I'll text you personally to find a time.</p></div>";
+      $("#screen").innerHTML = '<div class="q"><p class="eyebrow">Application received</p><h2>Thanks, ' + first + ".</h2><p class=\"hint\">My calendar is full for the next few days. I'll reach out personally to find a time.</p></div>";
       return;
     }
     const days = [...new Map(slots.map((d) => [d.toDateString(), d])).values()];
     const day = pickedDay || st.pickDay || days[0].toDateString();
     const sameTz = new Date().toLocaleTimeString("en-US", { timeZone: "America/Denver", hour: "numeric" }) === new Date().toLocaleTimeString("en-US", { hour: "numeric" });
-    let h = '<div class="q"><h2>You\'re a fit, ' + first + '.</h2><p class="hint">Pick a time for a 20-minute call. I\'ll call you.</p>';
+    const fit = st.result.status === "qualified";
+    let h = '<div class="q"><p class="eyebrow">Last step · book your call</p><h2>' + (fit ? "You look like a fit, " : "Thanks, ") + first + '.</h2><p class="hint">Pick a time for a 20-minute call. I\'ll call you.</p>';
     h += '<div class="slot-days">' + days.map((d) => '<button class="day" type="button" data-day="' + d.toDateString() + '" aria-pressed="' + (d.toDateString() === day) + '"><b>' + fmtDay(d) + "</b><small>" + fmtMD(d) + "</small></button>").join("") + "</div>";
     h += '<div class="times">' + slots.filter((d) => d.toDateString() === day).map((d) => '<button class="time" type="button" data-t="' + d.toISOString() + '" aria-pressed="' + (st.pickT === d.toISOString()) + '">' + fmtT(d) + "</button>").join("") + "</div>";
     h += '<p class="tznote">' + (sameTz ? "Times in Mountain Time." : "Times in your time zone (" + esc(tzName.replace(/_/g, " ")) + ").") + "</p>";
-    h += '<button class="btn block cont" id="book"' + (st.pickT ? "" : " disabled") + '>Book my call</button><p class="err" id="err" role="alert"></p></div>';
+    h += '<button class="btn-gold big cont" id="book"' + (st.pickT ? "" : " disabled") + '>Book my call</button><p class="err" id="err" role="alert"></p></div>';
     $("#screen").innerHTML = h;
     document.querySelectorAll(".day").forEach((b) => b.onclick = () => { st.pickDay = b.dataset.day; st.pickT = ""; save(); renderSlots(b.dataset.day); });
     document.querySelectorAll(".time").forEach((b) => b.onclick = () => { st.pickT = b.dataset.t; save(); renderSlots(day); });
@@ -182,13 +184,14 @@
       "UID:" + z(d) + "-ft@fulltilt", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(end), "SUMMARY:" + title, "DESCRIPTION:" + det, "END:VEVENT", "END:VCALENDAR"].join("\r\n"));
     const vcf = "data:text/vcard;charset=utf-8," + encodeURIComponent(["BEGIN:VCARD", "VERSION:3.0", "N:Marquis;Parker;;;", "FN:Parker Marquis", "ORG:Full Tilt Financial", "TEL;TYPE=CELL:+18015577501", "END:VCARD"].join("\r\n"));
     const phone = (st.phone || "").replace(/\D/g, "").slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
-    $("#screen").innerHTML = '<div class="q"><h2>You\'re booked, ' + esc(st.first || "") + ".</h2>" +
+    const ck = '<svg><use href="#i-check"/></svg>';
+    $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
       '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " · " + fmtT(d) + "</b><span>" +
       (fmtT(d) !== fmtMT(d) ? fmtMT(d) + " Mountain · " : "") + "I'll call you at " + esc(phone) + " from (801) 557-7501.</span></div>" +
-      '<p class="plain">What to expect</p><ul class="lines"><li>20 minutes. I learn about you, you learn how this works.</li><li>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</li><li>Have one question ready that you want answered.</li></ul>' +
-      '<div class="btn-row"><a class="btn block" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
-      '<a class="btn ghost block" href="' + ics + '" download="call-with-parker.ics">Add to Apple Calendar</a>' +
-      '<a class="btn ghost block" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
+      '<p class="plain">What to expect</p><ul class="lines"><li>' + ck + '<span>20 minutes. I learn about you, you learn how this works.</span></li><li>' + ck + '<span>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</span></li><li>' + ck + '<span>Have one question ready that you want answered.</span></li></ul>' +
+      '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
+      '<a class="btn-line" href="' + ics + '" download="call-with-parker.ics">Add to Apple Calendar</a>' +
+      '<a class="btn-line" href="' + gcal + '" target="_blank" rel="noopener">Add to Google Calendar</a></div>' +
       '<p class="small muted" style="margin-top:14px">' + (st.sms_ok ? "Watch for my text and reply YES to confirm. Need a different time? Just reply to it." : "A calendar invite is in your email. Need a different time? Call or text (801) 557-7501.") + "</p></div>";
   }
 })();
