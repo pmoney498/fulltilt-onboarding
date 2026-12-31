@@ -10,9 +10,10 @@
   const QS = [
     { key: "role", title: "What do you do right now?", opts: [
       ["d2d", "Door-to-door sales", "Solar, pest, alarm, roofing, fiber"],
-      ["phone", "Phone sales or closing", ""],
-      ["other_sales", "Another kind of sales", "Retail, auto, tech, B2B"],
+      ["other_sales", "Another kind of sales", "Phone, retail, auto, tech, B2B"],
       ["agent", "Licensed insurance agent", "Captive or independent"],
+      ["job", "Another job", ""],
+      ["school", "I'm in school", ""],
       ["none", "I'm not in sales right now", ""]] },
     { key: "years", title: "How long have you been selling?", opts: [
       ["lt1", "Less than a year", ""], ["1to3", "1 to 3 years", ""], ["3plus", "3 years or more", ""], ["never", "I haven't sold yet", "", "noneOnly"]] },
@@ -70,7 +71,7 @@
     $("#back").style.visibility = "visible";
     let h = '<div class="q"><h2>' + esc(q.title) + "</h2>" + (q.hint ? '<p class="hint">' + esc(q.hint) + "</p>" : "");
     if (q.opts) {
-      const shown = q.opts.filter((o) => o[3] !== "noneOnly" || st.role === "none");
+      const shown = q.opts.filter((o) => o[3] !== "noneOnly" || ["none", "job", "school"].indexOf(st.role) >= 0);
       if (st[q.key] && !shown.some((o) => o[0] === st[q.key])) { delete st[q.key]; save(); }
       h += '<div class="opts">' + shown.map((o, n) => '<button class="opt" type="button" data-v="' + o[0] + '" aria-pressed="' + (st[q.key] === o[0]) + '"><span class="k">' + "ABCDEF"[n] + "</span><span><b>" + esc(o[1]) + "</b>" + (o[2] ? "<small>" + esc(o[2]) + "</small>" : "") + '</span><span class="tick"></span></button>').join("") + "</div>";
       if (q.text) h += '<div class="field cont" id="why_wrap"' + (st[q.key] ? "" : " hidden") + '><label class="lbl" for="why_text">' + esc(q.text) + '</label><textarea class="input" id="why_text" maxlength="240" rows="3" style="min-height:84px">' + esc(st.why_text || "") + '</textarea></div><button class="btn-gold big cont" id="go"' + (st[q.key] ? "" : " hidden") + ">Continue</button>";
