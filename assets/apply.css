@@ -249,3 +249,6 @@ textarea.input { resize: none; min-height: 96px; }
 .logos-mid { margin-top: 64px; }
 .hero { padding-bottom: 8px; }
 .stats { margin-top: 28px; }
+.chips { list-style: none; margin: 4px 0 22px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li { font-size: 14px; font-weight: 600; color: var(--text); background: rgba(212, 188, 132, 0.08); border: 1px solid rgba(212, 188, 132, 0.28); border-radius: 999px; padding: 8px 14px; }
+.meet .body + .body { margin-top: -6px; }
