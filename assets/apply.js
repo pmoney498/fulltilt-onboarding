@@ -176,6 +176,7 @@
   }
 
   function renderBooked(d) {
+    $("#rail").style.width = "100%"; $("#stepN").textContent = ""; $("#back").style.visibility = "hidden";
     const end = new Date(d.getTime() + 20 * 60000);
     const z = (x) => x.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     const title = "Call with Parker Marquis (Full Tilt)", det = "Parker calls you from (801) 557-7501.";
@@ -186,8 +187,8 @@
     const phone = (st.phone || "").replace(/\D/g, "").slice(-10).replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
     const ck = '<svg><use href="#i-check"/></svg>';
     $("#screen").innerHTML = '<div class="q"><p class="eyebrow">You\'re booked</p><h2>See you then, ' + esc(st.first || "") + ".</h2>" +
-      '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " · " + fmtT(d) + "</b><span>" +
-      (fmtT(d) !== fmtMT(d) ? fmtMT(d) + " Mountain · " : "") + "I'll call you at " + esc(phone) + " from (801) 557-7501.</span></div>" +
+      '<div class="booked-card"><b>' + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + '</b><b class="t">' + fmtT(d) + (fmtT(d) !== fmtMT(d) ? ' <small>(' + fmtMT(d) + " MT)</small>" : "") + "</b><span>" +
+      'I\'ll call you at <span class="nw">' + esc(phone) + '</span> from <span class="nw">(801) 557-7501</span>.</span></div>' +
       '<p class="plain">What to expect</p><ul class="lines"><li>' + ck + '<span>20 minutes. I learn about you, you learn how this works.</span></li><li>' + ck + '<span>No pressure and no cost. If it isn\'t a fit, I\'ll tell you.</span></li><li>' + ck + '<span>Have one question ready that you want answered.</span></li></ul>' +
       '<div class="btn-row"><a class="btn-gold big" href="' + vcf + '" download="Parker-Marquis.vcf">Save my number</a>' +
       '<a class="btn-line" href="' + ics + '" download="call-with-parker.ics">Add to Apple Calendar</a>' +
