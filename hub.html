@@ -26,7 +26,9 @@
 .fn-range { max-width: 280px; }
 .fn-range button { white-space: nowrap; padding-left: 10px; padding-right: 10px; font-size: 14px; }
 .fn-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.fn-step { min-width: 0; }
+.fn-step { min-width: 0; text-align: left; background: none; border: 0; padding: 6px 4px 6px 0; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
+.fn-step:hover b { color: var(--gold); }
+.fn-step:focus-visible { outline: 2px solid var(--gold); }
 .fn-step b { display: block; font: 300 30px/1 var(--serif); }
 .fn-step span { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .fn-step em { display: block; font-style: normal; font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -123,6 +125,8 @@ function render() {
   const tabs = [["all", "All"], ["push", "Need a push"], ["Licensing", "Licensing"], ["Getting appointed", "Appointing"], ["Ready to sell", "Ready to sell"]];
   $("#tabs").innerHTML = tabs.map((t) => '<button data-tab="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + "</button>").join("");
   document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; render(); });
+  $("#tabs").insertAdjacentHTML("beforeend", '<button id="addRecruit" class="add-person">+ Add recruit</button>');
+  $("#addRecruit").onclick = () => openAddRecruit({});
   let rows = all.slice();
   if (tab === "push") rows = rows.filter(needsPush);
   else if (tab !== "all") rows = rows.filter((r) => phaseOf(r) === tab);
@@ -236,12 +240,63 @@ function renderFunnel() {
   let h = '<div class="fn-head"><p class="plain">Funnel</p><div class="seg fn-range">' + [[1, "Today"], [7, "7 days"], [30, "30 days"]].map((r) => '<button type="button" data-fd="' + r[0] + '" aria-pressed="' + (fDays === r[0]) + '">' + r[1] + "</button>").join("") + "</div></div>";
   h += '<div class="fn-steps">' + steps.map((s, i) => {
     const prev = i ? steps[i - 1][1] : 0, pct = i && prev ? Math.round(100 * s[1] / prev) : null;
-    return '<div class="fn-step"><b>' + s[1] + "</b><span>" + s[0] + "</span>" + (pct === null ? "" : '<em class="' + (pct < 50 ? "warn" : "") + '">' + pct + "% of previous</em>") + "</div>";
+    return '<button type="button" class="fn-step" data-fstep="' + i + '"><b>' + s[1] + "</b><span>" + s[0] + "</span>" + (pct === null ? "" : '<em class="' + (pct < 50 ? "warn" : "") + '">' + pct + "% of previous</em>") + "</button>";
   }).join("") + "</div>";
   const srcs = Object.entries(src).sort((a, b) => b[1] - a[1]);
   h += '<p class="small muted fn-src">' + (srcs.length ? "Visits by source: " + srcs.map((x) => esc(x[0]) + " " + x[1]).join(" · ") : "No visits tracked yet in this range.") + "</p>";
   $("#funnel").innerHTML = h;
   document.querySelectorAll("[data-fd]").forEach((b) => b.onclick = () => { fDays = +b.dataset.fd; renderFunnel(); });
+  document.querySelectorAll("[data-fstep]").forEach((b) => b.onclick = () => openFunnelStep(+b.dataset.fstep, steps));
+}
+// ----- tap a funnel number: who is in that step, and who fell off after it -----
+function openFunnelStep(i, steps) {
+  const cut = new Date(Date.now() - (fDays - 1) * 864e5); cut.setHours(0, 0, 0, 0);
+  const inRange = apps.filter((a) => a.source !== "manual" && new Date(a.created) >= cut).sort((x, y) => new Date(y.created) - new Date(x.created));
+  const row = (a) => '<div class="r-row" data-app2="' + a.id + '"><div><div class="r-name">' + esc(a.first + " " + a.last) + '</div><div class="r-sub">' + esc([AP_LABEL[a.role], a.state, "applied " + ago(a.created), a.source].filter(Boolean).join(" · ")) + "</div></div>" +
+    '<div class="r-visit r-sub">' + (a.booked ? "Booked " + esc(fmtDate(a.booked)) : "Not booked") + '</div><div class="r-actions"><a class="icon-btn" href="tel:+1' + esc(a.phone) + '" data-stop>Call</a><a class="icon-btn" href="sms:+1' + esc(a.phone) + '" data-stop>Text</a></div></div>';
+  const rng = fDays === 1 ? "today" : "in the last " + fDays + " days";
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="r-sub">Funnel · ' + esc(rng) + '</span><button class="icon-btn" id="close">Close</button></div>';
+  h += '<h2 style="margin-top:16px">' + esc(steps[i][0]) + ": " + steps[i][1] + "</h2>";
+  if (i <= 2) {
+    const lost = steps[i][1] - (steps[i + 1] ? steps[i + 1][1] : 0);
+    h += '<p class="body">' + lost + " " + (lost === 1 ? "person" : "people") + " stopped after this step. They left before the contact screen, so they never gave a name or number. That's why only the count shows here.</p>";
+    h += '<p class="small muted">Everyone who reaches the contact screen and applies appears under Applied, with their name and number.</p>';
+  } else {
+    const list = i === 3 ? inRange : inRange.filter((a) => a.booked), fell = inRange.filter((a) => !a.booked);
+    h += '<div class="r-list">' + (list.length ? list.map(row).join("") : '<p class="empty">Nobody ' + esc(rng) + ".</p>") + "</div>";
+    if (i === 3) h += '<p class="plain" style="margin:26px 0 8px">Applied but didn\'t book (' + fell.length + ')</p><div class="r-list">' + (fell.length ? fell.map(row).join("") : '<p class="empty">Everyone who applied booked.</p>') + "</div>";
+  }
+  $("#panel").innerHTML = h; $("#drawer").hidden = false;
+  $("#close").onclick = () => ($("#drawer").hidden = true);
+  document.querySelectorAll("#panel [data-stop]").forEach((el) => el.addEventListener("click", (e) => e.stopPropagation()));
+  document.querySelectorAll("[data-app2]").forEach((el) => el.onclick = () => openApp(el.dataset.app2));
+}
+// ----- add a recruit by hand (Recruits tab, or from an applicant) -----
+function openAddRecruit(pre) {
+  const v = (k) => esc(pre[k] || "");
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="r-sub">Add a recruit</span><button class="icon-btn" id="close">Close</button></div><h2 style="margin-top:16px">Add a recruit</h2>';
+  h += '<p class="small muted">They get their own onboarding link right after you save. Text it to them from here.</p>';
+  h += '<div class="add-grid"><label class="lbl" for="r_first">First name</label><input class="input" id="r_first" value="' + v("first") + '"><label class="lbl" for="r_last">Last name</label><input class="input" id="r_last" value="' + v("last") + '">' +
+    '<label class="lbl" for="r_phone">Phone</label><input class="input" id="r_phone" type="tel" inputmode="tel" value="' + v("phone") + '"><label class="lbl" for="r_email">Email (optional)</label><input class="input" id="r_email" type="email" autocapitalize="off" value="' + v("email") + '">' +
+    '<label class="lbl" for="r_state">Home state</label><select class="input" id="r_state"><option value="">Not sure</option>' + US_STATES.map((x) => '<option value="' + x + '"' + (pre.state === x ? " selected" : "") + ">" + x + "</option>").join("") + "</select>" +
+    '<label class="lbl" for="r_lic">Already licensed?</label><select class="input" id="r_lic"><option value="no">No, new agent</option><option value="yes"' + (pre.licensed === "yes" ? " selected" : "") + ">Yes, licensed</option></select>" +
+    '<label class="lbl" for="r_ref">Referred by / source (optional)</label><input class="input" id="r_ref" value="' + v("referred") + '">' +
+    '<label class="lbl" for="r_note">Note (optional)</label><textarea class="input" id="r_note"></textarea></div>' +
+    '<button class="btn" id="r_save" style="margin-top:18px;width:100%">Add recruit</button><p class="err" id="r_err" role="alert" style="color:var(--warn,#e3a59b);min-height:1.2em"></p>';
+  $("#panel").innerHTML = h; $("#drawer").hidden = false;
+  $("#close").onclick = () => ($("#drawer").hidden = true);
+  $("#r_save").onclick = async () => {
+    const g = (id) => $("#" + id).value.trim(), btn = $("#r_save");
+    if (!g("r_first") || !g("r_last")) return ($("#r_err").textContent = "Enter a first and last name.");
+    if (g("r_phone").replace(/\D/g, "").length < 10) return ($("#r_err").textContent = "Enter a 10-digit phone number.");
+    btn.disabled = true; btn.textContent = "Adding";
+    const res = await api("ob_admin_add", { code, email, first: g("r_first"), last: g("r_last"), phone: g("r_phone"), email_addr: g("r_email"), state: g("r_state"), licensed: g("r_lic"), referred: g("r_ref"), note: g("r_note") });
+    btn.disabled = false; btn.textContent = "Add recruit";
+    if (!res.ok) return ($("#r_err").textContent = res.error || "Didn't save. Try again.");
+    all.push(Object.assign(res.recruit, { steps: res.recruit.steps || {} }));
+    if (pre.fromApp) { const ap = apps.find((x) => x.id === pre.fromApp); if (ap) { await api("ap_admin_update", { code, email, id: ap.id, stage: "yes" }); ap.stage = "yes"; } }
+    toast("Recruit added"); view = "recruits"; render(); openDrawer(res.token);
+  };
 }
 // ----- add someone by hand (met in person, a DM, a referral) -----
 function openAdd() {
@@ -277,13 +332,14 @@ function openApp(id) {
     (a.license ? "</dd><dt>License</dt><dd>" + esc(AP_LABEL[a.license]) : "") + "</dd><dt>Can start</dt><dd>" + esc(AP_LABEL[a.commit]) + "</dd><dt>Texting OK</dt><dd>" + (a.sms_ok ? "Yes" : "No, call instead") +
     "</dd><dt>Source</dt><dd>" + esc(a.source) + "</dd><dt>Applied</dt><dd>" + esc(fmtDate(a.created, true)) + (a.applied_again ? " (applied " + (a.applied_again + 1) + "x)" : "") + "</dd></dl>";
   h += '<p class="plain" style="margin:24px 0 8px">Stage</p><div class="chips" id="apStage">' + AP_STAGES.map((s) => '<button type="button" class="chip" data-s="' + s[0] + '" aria-pressed="' + ((a.stage || "new") === s[0]) + '">' + s[1] + "</button>").join("") + "</div>";
-  h += '<p class="small muted" style="margin-top:10px">When they say yes, send them the onboarding sign-up link.</p><button class="btn ghost sm" id="copyOn" style="margin-top:6px">Copy onboarding link</button>';
+  h += '<p class="small muted" style="margin-top:10px">When they say yes, send them the onboarding sign-up link.</p><button class="btn ghost sm" id="copyOn" style="margin-top:6px">Copy onboarding link</button> <button class="btn sm" id="makeRecruit" style="margin-top:6px">Make them a recruit</button>';
   const notes = (a.notes || "").split("\n").filter(Boolean);
   h += '<p class="plain" style="margin:28px 0 8px">Notes</p><div class="note-log">' + (notes.length ? notes.map((n) => { const m = n.match(/^(\w{3} \d{1,2}): (.*)$/); return "<div>" + (m ? "<time>" + esc(m[1]) + "</time>" + esc(m[2]) : esc(n)) + "</div>"; }).join("") : '<div class="muted">No notes yet.</div>') + "</div>";
   h += '<textarea class="input" id="note" placeholder="Add a note" style="margin-top:12px"></textarea><button class="btn sm" id="saveNote" style="margin-top:10px">Add note</button>';
   $("#panel").innerHTML = h; $("#drawer").hidden = false;
   $("#close").onclick = () => ($("#drawer").hidden = true);
   $("#copyOn").onclick = () => copyText(SITE_URL);
+  $("#makeRecruit").onclick = () => openAddRecruit({ first: a.first, last: a.last, phone: a.phone, email: a.email, state: a.state, licensed: a.role === "agent" ? "yes" : "no", referred: "Applied via funnel (" + (a.source || "direct") + ")", fromApp: a.id });
   document.querySelectorAll("#apStage .chip").forEach((c) => c.onclick = async () => {
     const res = await api("ap_admin_update", { code, email, id: a.id, stage: c.dataset.s });
     if (res.ok) { Object.assign(a, res.applicant); toast("Saved"); openApp(a.id); renderApps(); } else toast(res.error || "Didn't save");
