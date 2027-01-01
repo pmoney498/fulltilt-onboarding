@@ -64,8 +64,8 @@
 .stat.warn b { animation: hubPulse 2s ease-in-out infinite; border-radius: 6px; }
 .fn-step .fn-bar { display: block; height: 4px; margin-top: 10px; border-radius: 4px; background: rgba(245, 239, 226, 0.08); overflow: hidden; }
 .fn-step .fn-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), #e3d6ad); transform-origin: left; animation: hubGrow 0.9s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
-.live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--gold); animation: hubPulse 2s ease-in-out infinite; vertical-align: middle; }
-@media (prefers-reduced-motion: reduce) { .mo .r-row, .mo .stat, .mo .fn-step, .drawer .panel, .drawer .panel > *, .fn-bar i, .add-person, .live-dot, .stat.warn b { animation: none !important; } }
+#updated::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--gold); animation: hubPulse 2s ease-in-out infinite; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .mo .r-row, .mo .stat, .mo .fn-step, .drawer .panel, .drawer .panel > *, .fn-bar i, .add-person, #updated::before, .stat.warn b { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -407,7 +407,6 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && co
     if (t.id === "panel") t.querySelectorAll(".r-list").forEach((b) => stagger(b, ".r-row"));
   }));
   ["list", "stats", "funnel", "panel"].forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el, { childList: true }); });
-  const up = document.getElementById("updated"); if (up && !up.previousElementSibling?.classList?.contains("live-dot")) up.insertAdjacentHTML("beforebegin", '<span class="live-dot" aria-hidden="true"></span>');
 })();
 if (code) load(); else showLogin("");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
