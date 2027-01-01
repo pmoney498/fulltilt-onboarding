@@ -25,7 +25,7 @@
 .fn-head .plain { margin: 0; }
 .fn-range { max-width: 280px; }
 .fn-range button { white-space: nowrap; padding-left: 10px; padding-right: 10px; font-size: 14px; }
-.fn-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.fn-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .fn-step { min-width: 0; text-align: left; background: none; border: 0; padding: 6px 4px 6px 0; color: inherit; font: inherit; cursor: pointer; border-radius: 8px; }
 .fn-step:hover b { color: var(--gold); }
 .fn-step:focus-visible { outline: 2px solid var(--gold); }
@@ -36,7 +36,7 @@
 .fn-src { margin: 14px 0 0; }
 .add-grid { display: grid; gap: 6px; margin-top: 14px; }
 .add-grid .lbl { margin-top: 10px; }
-@media (max-width: 600px) { .fn-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } }
+@media (max-width: 600px) { .fn-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; } }
 </style>
 <style>
 /* ===== hub motion (Parker 2026-12-31: "more interactive, things that move and pop up") ===== */
@@ -264,15 +264,12 @@ function sumDays(obj, key) {
   return Object.keys(obj).filter((d) => new Date(d + "T12:00:00") >= cut).reduce((n, d) => n + (key ? (obj[d][key] || 0) : Object.values(obj[d]).reduce((a, b) => a + b, 0)), 0);
 }
 function renderFunnel() {
-  const v = sumDays(apVisits), steps = [["Visited", v], ["Tapped start", sumDays(apFunnel, "start")], ["Answered Q1", sumDays(apFunnel, "role")], ["Applied", sumDays(apFunnel, "submit")], ["Booked", sumDays(apFunnel, "book")]];
-  const src = {}; Object.keys(apVisits).forEach((d) => { if (new Date(d + "T12:00:00") >= new Date(Date.now() - fDays * 864e5)) Object.entries(apVisits[d]).forEach(([k, n]) => { const s = k.replace(/^(join|gh)-/, ""); src[s] = (src[s] || 0) + n; }); });
+  const steps = [["Tapped start", sumDays(apFunnel, "start")], ["Answered Q1", sumDays(apFunnel, "role")], ["Applied", sumDays(apFunnel, "submit")], ["Booked", sumDays(apFunnel, "book")]];
   let h = '<div class="fn-head"><p class="plain">Funnel</p><div class="seg fn-range">' + [[1, "Today"], [7, "7 days"], [30, "30 days"]].map((r) => '<button type="button" data-fd="' + r[0] + '" aria-pressed="' + (fDays === r[0]) + '">' + r[1] + "</button>").join("") + "</div></div>";
   h += '<div class="fn-steps">' + steps.map((s, i) => {
     const prev = i ? steps[i - 1][1] : 0, pct = i && prev ? Math.round(100 * s[1] / prev) : null;
     return '<button type="button" class="fn-step" data-fstep="' + i + '"><b>' + s[1] + "</b><span>" + s[0] + "</span>" + (pct === null ? "" : '<em class="' + (pct < 50 ? "warn" : "") + '">' + pct + "% of previous</em>") + "</button>";
   }).join("") + "</div>";
-  const srcs = Object.entries(src).sort((a, b) => b[1] - a[1]);
-  h += '<p class="small muted fn-src">' + (srcs.length ? "Visits by source: " + srcs.map((x) => esc(x[0]) + " " + x[1]).join(" · ") : "No visits tracked yet in this range.") + "</p>";
   $("#funnel").innerHTML = h;
   document.querySelectorAll("[data-fd]").forEach((b) => b.onclick = () => { fDays = +b.dataset.fd; renderFunnel(); });
   document.querySelectorAll("[data-fstep]").forEach((b) => b.onclick = () => openFunnelStep(+b.dataset.fstep, steps));
@@ -286,14 +283,14 @@ function openFunnelStep(i, steps) {
   const rng = fDays === 1 ? "today" : "in the last " + fDays + " days";
   let h = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="r-sub">Funnel · ' + esc(rng) + '</span><button class="icon-btn" id="close">Close</button></div>';
   h += '<h2 style="margin-top:16px">' + esc(steps[i][0]) + ": " + steps[i][1] + "</h2>";
-  if (i <= 2) {
+  if (i <= 1) {
     const lost = steps[i][1] - (steps[i + 1] ? steps[i + 1][1] : 0);
     h += '<p class="body">' + lost + " " + (lost === 1 ? "person" : "people") + " stopped after this step. They left before the contact screen, so they never gave a name or number. That's why only the count shows here.</p>";
     h += '<p class="small muted">Everyone who reaches the contact screen and applies appears under Applied, with their name and number.</p>';
   } else {
-    const list = i === 3 ? inRange : inRange.filter((a) => a.booked), fell = inRange.filter((a) => !a.booked);
+    const list = i === 2 ? inRange : inRange.filter((a) => a.booked), fell = inRange.filter((a) => !a.booked);
     h += '<div class="r-list">' + (list.length ? list.map(row).join("") : '<p class="empty">Nobody ' + esc(rng) + ".</p>") + "</div>";
-    if (i === 3) h += '<p class="plain" style="margin:26px 0 8px">Applied but didn\'t book (' + fell.length + ')</p><div class="r-list">' + (fell.length ? fell.map(row).join("") : '<p class="empty">Everyone who applied booked.</p>') + "</div>";
+    if (i === 2) h += '<p class="plain" style="margin:26px 0 8px">Applied but didn\'t book (' + fell.length + ')</p><div class="r-list">' + (fell.length ? fell.map(row).join("") : '<p class="empty">Everyone who applied booked.</p>') + "</div>";
   }
   $("#panel").innerHTML = h; $("#drawer").hidden = false;
   $("#close").onclick = () => ($("#drawer").hidden = true);
