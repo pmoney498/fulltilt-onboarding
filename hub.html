@@ -38,6 +38,35 @@
 .add-grid .lbl { margin-top: 10px; }
 @media (max-width: 600px) { .fn-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } }
 </style>
+<style>
+/* ===== hub motion (Parker 2026-12-31: "more interactive, things that move and pop up") ===== */
+@keyframes hubRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes hubPop { 0% { opacity: 0; transform: scale(0.9); } 70% { transform: scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes hubSlide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hubFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hubPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(201, 179, 126, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(201, 179, 126, 0); } }
+@keyframes hubGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.mo .r-row { animation: hubRise 0.5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+.mo .stat { animation: hubPop 0.55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.mo .fn-step { animation: hubRise 0.5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+.r-row { position: relative; transition: transform 0.22s cubic-bezier(.2,.7,.2,1), background 0.22s; }
+.r-row::before { content: ""; position: absolute; left: -14px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--gold); transform: scaleY(0); transition: transform 0.22s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) { .r-row:hover { transform: translateX(6px); } .r-row:hover::before { transform: scaleY(1); } }
+.r-row:active { transform: scale(0.99); }
+.drawer:not([hidden]) { animation: hubFade 0.25s ease both; }
+.drawer:not([hidden]) .panel { animation: hubSlide 0.38s cubic-bezier(.2,.7,.2,1) both; }
+.drawer .panel > * { animation: hubRise 0.45s cubic-bezier(.2,.7,.2,1) both; }
+.drawer .panel > *:nth-child(2) { animation-delay: 60ms; } .drawer .panel > *:nth-child(3) { animation-delay: 110ms; } .drawer .panel > *:nth-child(4) { animation-delay: 160ms; } .drawer .panel > *:nth-child(n+5) { animation-delay: 210ms; }
+.btn, .icon-btn, .add-person, .tabs button, .seg button { transition: transform 0.15s, background 0.2s, color 0.2s, border-color 0.2s; }
+.btn:active, .icon-btn:active, .add-person:active { transform: scale(0.96); }
+@media (hover: hover) { .btn:hover, .icon-btn:hover { transform: translateY(-2px); } }
+.add-person { color: var(--gold) !important; animation: hubPulse 2.4s ease-in-out infinite; border-radius: 2px; }
+.stat.warn b { animation: hubPulse 2s ease-in-out infinite; border-radius: 6px; }
+.fn-step .fn-bar { display: block; height: 4px; margin-top: 10px; border-radius: 4px; background: rgba(245, 239, 226, 0.08); overflow: hidden; }
+.fn-step .fn-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--gold), #e3d6ad); transform-origin: left; animation: hubGrow 0.9s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
+.live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--gold); animation: hubPulse 2s ease-in-out infinite; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .mo .r-row, .mo .stat, .mo .fn-step, .drawer .panel, .drawer .panel > *, .fn-bar i, .add-person, .live-dot, .stat.warn b { animation: none !important; } }
+</style>
 </head>
 <body>
 <div class="wrap wide">
@@ -353,6 +382,33 @@ function openApp(id) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && code && !$("#hub").hidden) load(); });
 
+
+// ----- motion: stagger rows/stats/funnel, count numbers up, animated funnel bars, live dot (2026-12-31) -----
+(function () {
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduce) document.documentElement.classList.add("mo");
+  const countUp = (el) => {
+    const to = parseInt(el.textContent, 10); if (reduce || !isFinite(to) || to <= 0 || el.dataset.counted === String(to)) return;
+    el.dataset.counted = String(to); const t0 = performance.now(), dur = 700 + Math.min(to, 50) * 8;
+    (function step(t) { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0);
+  };
+  const stagger = (box, sel) => { box.querySelectorAll(sel).forEach((el, i) => el.style.setProperty("--i", Math.min(i, 14))); };
+  const decorateFunnel = () => {
+    const st = [...document.querySelectorAll("#funnel .fn-step")], top = parseInt((st[0] && st[0].querySelector("b").textContent) || "0", 10) || 0;
+    st.forEach((el, i) => { el.style.setProperty("--i", i); if (!el.querySelector(".fn-bar")) { const n = parseInt(el.dataset.n || el.querySelector("b").textContent, 10) || 0; el.dataset.n = n;
+      el.insertAdjacentHTML("beforeend", '<span class="fn-bar"><i style="width:' + (top ? Math.max(4, Math.round(100 * n / top)) : 0) + '%"></i></span>'); } });
+    st.forEach((el) => countUp(el.querySelector("b")));
+  };
+  const obs = new MutationObserver((muts) => muts.forEach((m) => {
+    const t = m.target;
+    if (t.id === "list") stagger(t, ".r-row");
+    if (t.id === "stats") { stagger(t, ".stat"); t.querySelectorAll(".stat b").forEach(countUp); }
+    if (t.id === "funnel") decorateFunnel();
+    if (t.id === "panel") t.querySelectorAll(".r-list").forEach((b) => stagger(b, ".r-row"));
+  }));
+  ["list", "stats", "funnel", "panel"].forEach((id) => { const el = document.getElementById(id); if (el) obs.observe(el, { childList: true }); });
+  const up = document.getElementById("updated"); if (up && !up.previousElementSibling?.classList?.contains("live-dot")) up.insertAdjacentHTML("beforebegin", '<span class="live-dot" aria-hidden="true"></span>');
+})();
 if (code) load(); else showLogin("");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
