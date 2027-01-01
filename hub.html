@@ -17,6 +17,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..600&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
+<style>
+/* applicants funnel + add person (2026-12-31) */
+.add-person { margin-left: auto; }
+#funnel { padding: 22px 0 26px; border-bottom: 1px solid var(--line); }
+.fn-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.fn-head .plain { margin: 0; }
+.fn-range { max-width: 280px; }
+.fn-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.fn-step { min-width: 0; }
+.fn-step b { display: block; font: 300 30px/1 var(--serif); }
+.fn-step span { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.fn-step em { display: block; font-style: normal; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.fn-step em.warn { color: var(--warn, #e3a59b); }
+.fn-src { margin: 14px 0 0; }
+.add-grid { display: grid; gap: 6px; margin-top: 14px; }
+.add-grid .lbl { margin-top: 10px; }
+@media (max-width: 600px) { .fn-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 18px; } }
+</style>
 </head>
 <body>
 <div class="wrap wide">
@@ -44,6 +62,7 @@
       </div>
     </div>
     <div class="stats" id="stats"></div>
+    <div id="funnel" hidden></div>
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
   </main>
@@ -54,7 +73,7 @@
 <script src="assets/common.js"></script>
 <script>
 let code = "", email = ""; try { code = localStorage.getItem("ft_hub") || ""; email = localStorage.getItem("ft_hub_email") || ""; } catch (e) {}
-let all = [], apps = [], tab = "all", view = "recruits", aTab = "all";
+let all = [], apps = [], tab = "all", view = "recruits", aTab = "all", apVisits = {}, apFunnel = {}, fDays = 7;
 const AP_LABEL = { d2d: "Door-to-door", phone: "Phone sales", other_sales: "Other sales", agent: "Licensed agent", job: "Another job", school: "In school", none: "Not in sales",
   top10: "Top 10%", top_half: "Top half", middle: "Middle", not_tracked: "Rank not tracked", no_team: "No sales team", now: "Start now", "30d": "Within 30 days", season: "After season", part: "Part time only", lt1: "Under 1 yr", "1to3": "1 to 3 yrs", "3plus": "3+ yrs", never: "Never sold",
   own: "Wants to own it", seasonal: "Done with seasonal", phones: "Phones not doors", more: "Wants more than job pays", career: "Wants a career", fresh: "Ready for something new", exploring: "Exploring", licensed: "Licensed", willing: "Will license", unsure: "Unsure on licensing",
@@ -82,7 +101,7 @@ async function load() {
   const [r, ra] = await Promise.all([api("ob_admin_list", { code, email }), api("ap_admin_list", { code, email })]);
   if (!r.ok) { try { localStorage.removeItem("ft_hub"); } catch (e) {} code = ""; showLogin(r.error); return; }
   all = r.recruits.map((x) => Object.assign(x, { steps: x.steps || {} }));
-  apps = ra.ok ? ra.applicants : [];
+  apps = ra.ok ? ra.applicants : []; apVisits = (ra.ok && ra.visits) || {}; apFunnel = (ra.ok && ra.funnel) || {};
   $("#login").hidden = true; $("#hub").hidden = false;
   $("#updated").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   render();
@@ -92,6 +111,7 @@ function showLogin(msg) { $("#hub").hidden = true; $("#login").hidden = false; $
 function render() {
   document.querySelectorAll("#view button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === view)));
   $("#viewTitle").textContent = view === "apps" ? "Applicants" : "Recruits";
+  $("#funnel").hidden = view !== "apps";
   if (view === "apps") return renderApps();
   const push = all.filter(needsPush).length;
   const rts = all.filter(isRts).length;
@@ -169,7 +189,7 @@ $("#lf").addEventListener("submit", (e) => {
 });
 $("#refresh").onclick = load;
 $("#copySignup").onclick = () => copyText(SITE_URL);
-$("#copyApply").onclick = () => copyText(SITE_URL + "apply/?s=bio");
+$("#copyApply").onclick = () => copyText("https://joinfulltilt.com/?s=bio");
 document.querySelectorAll("#view button").forEach((b) => b.onclick = () => { view = b.dataset.v; render(); });
 
 function apState(a) {
@@ -182,8 +202,11 @@ function renderApps() {
   const bk = apps.filter((a) => a.booked).length, sh = apps.filter((a) => a.stage === "showed" || a.stage === "yes").length;
   $("#stats").innerHTML = [["This week", wk], ["Qualified", q], ["Booked", bk], ["Showed", sh], ["Yes", apps.filter((a) => a.stage === "yes").length]]
     .map((s) => '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>").join("");
+  renderFunnel();
   const tabs = [["all", "All"], ["act", "Needs a text"], ["booked", "Booked"], ["not_yet", "Not yet"]];
   $("#tabs").innerHTML = tabs.map((t) => '<button data-atab="' + t[0] + '" aria-pressed="' + (aTab === t[0]) + '">' + t[1] + "</button>").join("");
+  $("#tabs").insertAdjacentHTML("beforeend", '<button id="addPerson" class="add-person">+ Add person</button>');
+  $("#addPerson").onclick = openAdd;
   document.querySelectorAll("[data-atab]").forEach((b) => b.onclick = () => { aTab = b.dataset.atab; renderApps(); });
   let rows = apps.slice().sort((a, b) => new Date(b.created) - new Date(a.created));
   if (aTab === "act") rows = rows.filter((a) => a.status === "qualified" && !a.booked && (a.stage || "new") === "new");
@@ -200,6 +223,48 @@ function renderApps() {
   }).join("");
   document.querySelectorAll("[data-stop]").forEach((el) => el.addEventListener("click", (e) => e.stopPropagation()));
   document.querySelectorAll("[data-app]").forEach((el) => el.onclick = () => openApp(el.dataset.app));
+}
+// ----- funnel: visits -> started -> answered Q1 -> applied -> booked, with where people drop (2026-12-31) -----
+function sumDays(obj, key) {
+  const cut = new Date(Date.now() - (fDays - 1) * 864e5); cut.setHours(0, 0, 0, 0);
+  return Object.keys(obj).filter((d) => new Date(d + "T12:00:00") >= cut).reduce((n, d) => n + (key ? (obj[d][key] || 0) : Object.values(obj[d]).reduce((a, b) => a + b, 0)), 0);
+}
+function renderFunnel() {
+  const v = sumDays(apVisits), steps = [["Visited", v], ["Tapped start", sumDays(apFunnel, "start")], ["Answered Q1", sumDays(apFunnel, "role")], ["Applied", sumDays(apFunnel, "submit")], ["Booked", sumDays(apFunnel, "book")]];
+  const src = {}; Object.keys(apVisits).forEach((d) => { if (new Date(d + "T12:00:00") >= new Date(Date.now() - fDays * 864e5)) Object.entries(apVisits[d]).forEach(([k, n]) => { const s = k.replace(/^(join|gh)-/, ""); src[s] = (src[s] || 0) + n; }); });
+  let h = '<div class="fn-head"><p class="plain">Funnel</p><div class="seg fn-range">' + [[1, "Today"], [7, "7 days"], [30, "30 days"]].map((r) => '<button type="button" data-fd="' + r[0] + '" aria-pressed="' + (fDays === r[0]) + '">' + r[1] + "</button>").join("") + "</div></div>";
+  h += '<div class="fn-steps">' + steps.map((s, i) => {
+    const prev = i ? steps[i - 1][1] : 0, pct = i && prev ? Math.round(100 * s[1] / prev) : null;
+    return '<div class="fn-step"><b>' + s[1] + "</b><span>" + s[0] + "</span>" + (pct === null ? "" : '<em class="' + (pct < 50 ? "warn" : "") + '">' + pct + "% of previous</em>") + "</div>";
+  }).join("") + "</div>";
+  const srcs = Object.entries(src).sort((a, b) => b[1] - a[1]);
+  h += '<p class="small muted fn-src">' + (srcs.length ? "Visits by source: " + srcs.map((x) => esc(x[0]) + " " + x[1]).join(" · ") : "No visits tracked yet in this range.") + "</p>";
+  $("#funnel").innerHTML = h;
+  document.querySelectorAll("[data-fd]").forEach((b) => b.onclick = () => { fDays = +b.dataset.fd; renderFunnel(); });
+}
+// ----- add someone by hand (met in person, a DM, a referral) -----
+function openAdd() {
+  const roles = [["", "Not sure"], ["d2d", "Door-to-door sales"], ["other_sales", "Another kind of sales"], ["agent", "Licensed insurance agent"], ["job", "Another job"], ["school", "In school"], ["none", "Not in sales right now"]];
+  let h = '<div style="display:flex;justify-content:space-between;align-items:center"><span class="r-sub">Add a person</span><button class="icon-btn" id="close">Close</button></div><h2 style="margin-top:16px">Add to your hub</h2>';
+  h += '<div class="add-grid"><label class="lbl" for="a_first">First name</label><input class="input" id="a_first" autocomplete="off"><label class="lbl" for="a_last">Last name</label><input class="input" id="a_last" autocomplete="off">' +
+    '<label class="lbl" for="a_phone">Phone</label><input class="input" id="a_phone" type="tel" inputmode="tel" placeholder="(801) 555-0123"><label class="lbl" for="a_email">Email (optional)</label><input class="input" id="a_email" type="email" autocapitalize="off">' +
+    '<label class="lbl" for="a_state">State (optional)</label><select class="input" id="a_state"><option value="">Not sure</option>' + US_STATES.map((x) => '<option value="' + x + '">' + x + "</option>").join("") + "</select>" +
+    '<label class="lbl" for="a_role">What they do now</label><select class="input" id="a_role">' + roles.map((r) => '<option value="' + r[0] + '">' + r[1] + "</option>").join("") + "</select>" +
+    '<label class="lbl" for="a_stage">Stage</label><select class="input" id="a_stage">' + AP_STAGES.map((x) => '<option value="' + x[0] + '">' + x[1] + "</option>").join("") + "</select>" +
+    '<label class="lbl" for="a_note">Note (optional)</label><textarea class="input" id="a_note" placeholder="Where you met, what they said"></textarea></div>' +
+    '<button class="btn" id="a_save" style="margin-top:18px;width:100%">Add to hub</button><p class="err" id="a_err" role="alert" style="color:var(--warn,#e3a59b);min-height:1.2em"></p>';
+  $("#panel").innerHTML = h; $("#drawer").hidden = false;
+  $("#close").onclick = () => ($("#drawer").hidden = true);
+  $("#a_save").onclick = async () => {
+    const g = (id) => $("#" + id).value.trim(), btn = $("#a_save");
+    if (!g("a_first") || !g("a_last")) return ($("#a_err").textContent = "Enter a first and last name.");
+    if (g("a_phone").replace(/\D/g, "").length < 10) return ($("#a_err").textContent = "Enter a 10-digit phone number.");
+    btn.disabled = true; btn.textContent = "Adding";
+    const res = await api("ap_admin_add", { code, email, first: g("a_first"), last: g("a_last"), phone: g("a_phone"), email_addr: g("a_email"), state: g("a_state"), role: g("a_role"), stage: g("a_stage"), note: g("a_note") });
+    btn.disabled = false; btn.textContent = "Add to hub";
+    if (!res.ok) return ($("#a_err").textContent = res.error || "Didn't save. Try again.");
+    apps.push(res.applicant); toast("Added"); $("#drawer").hidden = true; renderApps();
+  };
 }
 function openApp(id) {
   const a = apps.find((x) => x.id === id); if (!a) return;
